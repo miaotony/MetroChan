@@ -1,0 +1,110 @@
+name: Verify MetroChan
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'video/**'
+      - 'tests/baselines/**'
+  workflow_dispatch:
+    inputs:
+      upload_offline:
+        description: Attach the verified offline HTML for download
+        type: boolean
+        required: false
+        default: true
+      deploy_pages:
+        description: Deploy the tested dist to GitHub Pages (main only)
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages) && 'github-pages' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      pages_ready: ${{ steps.pages.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check the site offers the verified offline file
+        run: |
+          test -s dist/index.html
+          test -s release/MetroChan-offline.html
+          cmp dist/MetroChan-offline.html release/MetroChan-offline.html
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Test dist at /
+        run: npm run test:e2e
+        env:
+          TEST_SITE: dist
+          TEST_PREFIX: /
+      - name: Test dist at /MetroChan/
+        run: npm run test:e2e
+        env:
+          TEST_SITE: dist
+          TEST_PREFIX: /MetroChan/
+      - name: Test the standalone offline HTML
+        shell: bash
+        run: npm run test:offline -- --trace=retain-on-failure 2>&1 | tee offline-test.log
+      - name: Attach the verified offline HTML
+        if: success() && inputs.upload_offline
+        uses: actions/upload-artifact@v4
+        with:
+          name: MetroChan-offline
+          path: release/MetroChan-offline.html
+          retention-days: 7
+          if-no-files-found: error
+      - name: Package the tested dist for Pages
+        id: pages
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Preserve failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+            offline-test.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  deploy-pages:
+    needs: verify
+    if: needs.verify.outputs.pages_ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

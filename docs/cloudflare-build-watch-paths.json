@@ -1,0 +1,10 @@
+{
+  "path_includes": ["*"],
+  "path_excludes": [
+    "README.md",
+    "docs/*",
+    "video/*",
+    ".github/workflows/*",
+    "tests/baselines/*"
+  ]
+}
