@@ -1,6 +1,8 @@
 name: Verify MetroChan
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       upload_offline:
@@ -16,12 +18,18 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages) && 'github-pages' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      pages_ready: ${{ steps.pages.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,7 +71,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Package the tested dist for Pages
-        if: inputs.deploy_pages && github.ref == 'refs/heads/main'
+        id: pages
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages)
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -81,15 +90,12 @@ jobs:
 
   deploy-pages:
     needs: verify
-    if: inputs.deploy_pages && github.ref == 'refs/heads/main'
+    if: needs.verify.outputs.pages_ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -7,7 +7,7 @@
 
 ## 发布前验证
 
-在仓库根目录使用 Node.js 24、npm、Python 3、Git 和 `tar`。Playwright 会在本机启动原版和候选站点；Git 历史必须包含下文的参考提交。以下命令与手动 CI 一致（Linux）：
+在仓库根目录使用 Node.js 24、npm、Python 3、Git 和 `tar`。Playwright 会在本机启动原版和候选站点；Git 历史必须包含下文的参考提交。以下命令与 GitHub Actions 的验证步骤一致（Linux）：
 
 ```sh
 npm ci
@@ -28,7 +28,7 @@ macOS 安装浏览器时可省略 `--with-deps`。两次网站验证和离线验
 
 在已发布站点的页脚点击「下载离线版」，链接使用相对地址 `./MetroChan-offline.html`，因此在主站和子路径下都会下载本站同版本的 HTML。用浏览器直接打开即可查询，无需本地服务器。离线文件没有自下载入口，开发模式也不显示下载入口。
 
-手动验证时，`upload_offline` 默认勾选。全部测试通过后，从该次 Actions 运行的 **Artifacts → MetroChan-offline** 下载压缩包，解压后打开其中的 HTML。产物保留 7 天，不创建 GitHub Release，也不发布网站。取消勾选只跳过上传，仍会测试离线文件。
+手动运行时，`upload_offline` 默认勾选。全部测试通过后，从该次 Actions 运行的 **Artifacts → MetroChan-offline** 下载压缩包，解压后打开其中的 HTML。附件保留 7 天，不创建 GitHub Release。这个选项只控制附件，不影响离线文件的测试、站内下载或 Pages 发布。
 
 这是可复制的单文件快照，不是 PWA：无需先访问线上站点，也不依赖 Service Worker 缓存。更新时下载新版 HTML 替换旧文件。后续可安装的 PWA 与可下载的 HTML 并存，缓存更新策略单独设计，无需预缓存该下载文件。
 
@@ -78,12 +78,16 @@ jq '{production_settings: ., previews_base_config: .}' docs/cloudflare-build-wat
 
 预览不继承生产环境的变量、Secrets 或数据绑定。本站只提供静态文件，因此 `previews` 为 `{}`；以后如需绑定，请为预览配置独立的测试资源。详见[官方预览配置说明](https://developers.cloudflare.com/workers/previews/configuration/)。
 
-## GitHub Pages（手动备用）
+## GitHub Pages（备用站）
 
-1. 如需启用备用站，仓库管理员先在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**，而非 **Deploy from a branch**。无须设置自定义域名或改动主站 DNS。
-2. 带 `workflow_dispatch` 的 `.github/workflows/verify.yml` 必须先存在于仓库的**默认分支**，才可在 **Actions → Verify MetroChan → Run workflow** 选择分支手动运行。默认 `deploy_pages=false`，不发布网站；推送和 PR 均不会触发此工作流。
-3. 真正需要发布时，选择 **main** 并显式勾选 **Deploy the tested dist to GitHub Pages (main only)**。其他分支或标签即使勾选也不会发布。两种网站路径和离线文件均验证通过后，工作流才打包本次测试过的 `dist/`；部署作业不检出代码，也不再构建。
-4. 从成功运行的 `github-pages` 环境打开部署 URL，确认 `/MetroChan/` 下四个标签页、线路图和票价数据正常。若验证失败，查看运行日志和 `regression-diagnostics`（有 Playwright 输出时）；失败不会替换当前站点。
+备用站 <https://miaotony.xyz/MetroChan/> 的 **Settings → Pages → Build and deployment → Source** 已设为 **GitHub Actions**。发布独立于 Cloudflare，无须改动主站 DNS。
+
+| 触发方式 | 验证通过后的行为 |
+| --- | --- |
+| 推送到 `main`（含合并 PR） | 自动发布测试过的 `dist/`，无需手动点构建。 |
+| **Actions → Verify MetroChan → Run workflow** | 默认只验证。如需手动发布，选择 `main` 并勾选 **Deploy the tested dist to GitHub Pages (main only)**。其他分支或标签即使勾选也不会发布。 |
+
+PR、其他分支的推送和标签推送不自动触发此工作流。两种触发方式都只构建一次；`/`、`/MetroChan/` 和离线 HTML 全部验证通过后，才会按上表决定是否发布同一份产物。若验证失败，备用站保留上一版，可在 Actions 日志和 `regression-diagnostics` 中排查。
 
 ## 安全回滚到重构前 v2
 
@@ -100,4 +104,4 @@ git archive --format=tar -o "$recovery/site.tar" "$revision" index.html assets d
 python3 -m http.server --bind 127.0.0.1 --directory "$recovery/site" 8000
 ```
 
-在 `http://127.0.0.1:8000/` 检查静态资源和站到站查询。若需要从源码恢复发布，通过单独的修复分支和审查让 `main` 的构建产出该已验证站点；再走相同的双路径验证和手动发布流程。不要重置或强推 `main`，也不要把未验证的本地目录直接发布到 Pages。
+在 `http://127.0.0.1:8000/` 检查静态资源和站到站查询。若需要从源码恢复发布，通过单独的修复分支和审查让 `main` 的构建产出该已验证站点；合并后由同一工作流验证并自动发布。不要重置或强推 `main`，也不要把未验证的本地目录直接发布到 Pages。
