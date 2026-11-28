@@ -2,6 +2,8 @@
 
 `data/official/stations.json` 保留官方字典和稳定的站点 ID。`routes/*.bin` 和 `map.bin` 是可独立解压的 gzip 文件，不是运行时重新计算的路径。普通构建不需要联网、Git 历史、解包数据或安装压缩工具。
 
+如需核查旧版票价矩阵 `data/fare_matrix.bin` 或旧版站点坐标 `data/map_xy.json`，可从 Git 标签 `pre-v2-refactor` 按原路径读取。V2 的站到站查询和线路图不再读取这两份文件。
+
 同一份官方快照的实际文件大小（字节，不计 HTTP 压缩或磁盘块取整）：
 
 | 内容 | 压缩改造前（`2d22841`） | 改造后 | 减少 |
