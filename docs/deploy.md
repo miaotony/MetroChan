@@ -43,6 +43,19 @@ Cloudflare 统一用 `npm run build` 构建，仅发布 `dist/`，无需额外�
 
 这些是供维护者核对的设置，不是本工作流执行的步骤。GitHub Actions 不访问 Cloudflare，不更改既有构建触发器、绑定、域名或 DNS。
 
+## Cloudflare Worker Previews（可选）
+
+切换后**不能退回使用生产设置的旧预览模式**。在 `metrochan` 的切换弹窗里可选 **Not now** 暂时跳过。新预览不继承生产设置：本站代码只用静态文件，不需要运行时变量、Secrets 或数据绑定。若后台另有自定义绑定，先为预览配置测试资源；核对后再勾选 **I have configured my Preview settings**。
+
+使用 Wrangler 4.135.0 或更高版本。第一条是仓库根目录的 **Build command**；第二条填入截图中的 **New preview command**，不要改生产 **Deploy command**。每个要预览的分支都要包含 `wrangler.preview.jsonc`，重试时选已包含它的提交：
+
+```sh
+npm run build
+npx wrangler preview --config wrangler.preview.jsonc
+```
+
+预览命令不支持 `--assets`：资源目录由独立配置的顶层 `assets.directory` 指向 `./dist`；`previews` 必须声明，可以是 `{}`。配置中的 `name` 是 Worker 名，命令行的 `--name` 指定的是预览名，因此这里不传。此配置不用于生产部署。详见官方[入门指南](https://developers.cloudflare.com/workers/previews/get-started/)和[预览配置](https://developers.cloudflare.com/workers/previews/configuration/)。
+
 ## GitHub Pages（手动备用）
 
 1. 如需启用备用站，仓库管理员先在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**，而非 **Deploy from a branch**。无须设置自定义域名或改动主站 DNS。
