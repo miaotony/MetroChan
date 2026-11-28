@@ -23,7 +23,7 @@ html[data-theme="dark"] .sp-btn{--btn-bg:var(--night-bg);--btn-ink:var(--night-i
   .sp-actions .sp-download,.sp-actions .sp-download:active{transition:none;transform:none}
 }
 @media (max-width:480px){
-  .sp-download{flex-basis:100%}
+  .sp-actions .sp-download{padding-inline:12px}
 }
 
 .sp-pay{text-align:center}

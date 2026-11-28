@@ -90,6 +90,11 @@ for (const mobile of [false, true]) {
       const icon = link.locator('svg[aria-hidden="true"]');
       await expect(icon).toHaveCSS('width', '18px');
       await expect(icon).toHaveCSS('height', '18px');
+      if (mobile) {
+        const box = await link.boundingBox();
+        expect(box!.width, 'Compact download, not a full-width bar').toBeLessThanOrEqual(150);
+        expect(box!.height, 'Touch target height').toBeGreaterThanOrEqual(44);
+      }
 
       const [download] = await Promise.all([page.waitForEvent('download'), mobile ? link.tap() : link.click()]);
       expect(download.url()).toBe(new URL(filename, baseURL).href);
