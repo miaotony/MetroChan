@@ -38,10 +38,12 @@ Cloudflare 统一用 `npm run build` 构建，仅发布 `dist/`，无需额外�
 
 | 项目类型 | 构建与发布的配置 |
 | --- | --- |
-| Workers Builds + Static Assets | 在现有 Worker 的 **Settings → Builds** 核对仓库根目录和构建命令 `npm run build`（依赖按锁文件安装）。部署是独立的 **Deploy command**：现有 Wrangler 配置中 `assets.directory` 应指向 `./dist`，由 `npx wrangler deploy` 发布；若资产目录由命令指定，则使用 `npx wrangler deploy --assets ./dist`。两种方式都要确认目标是原有 Worker 和生产环境。 |
+| Workers Builds + Static Assets（本站） | 从仓库根目录执行 **Build command** `npm run build`、**Deploy command** `npx wrangler deploy`。Wrangler 默认读取 [`wrangler.jsonc`](../wrangler.jsonc)，向现有 `metrochan` Worker 发布 `./dist`。已有命令 `npx wrangler deploy --assets ./dist` 也会读取这份配置，无须修改后台。 |
 | Cloudflare Pages 项目 | 才使用 **Build command** `npm run build` 和 **Build output directory** `dist`。不要把 Pages 的输出目录字段当成 Worker 的部署命令，也不用 `wrangler pages deploy` 发布 Worker。 |
 
 这些是供维护者核对的设置，不是本工作流执行的步骤。GitHub Actions 不访问 Cloudflare，不更改既有构建触发器、绑定、域名或 DNS。
+
+如果上传时报 `A compatibility_date is required`，检查生产构建使用的提交是否包含根目录的 `wrangler.jsonc`；生产命令不会自动读取 `wrangler.preview.jsonc`。生产与预览使用同一兼容日期。可在仓库根目录运行 `npm run build` 后执行 `npx wrangler deploy --dry-run` 验证生产配置，不会上传或发布。
 
 ### 构建监听路径（Build watch paths）
 
