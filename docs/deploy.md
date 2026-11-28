@@ -43,6 +43,28 @@ Cloudflare 统一用 `npm run build` 构建，仅发布 `dist/`，无需额外�
 
 这些是供维护者核对的设置，不是本工作流执行的步骤。GitHub Actions 不访问 Cloudflare，不更改既有构建触发器、绑定、域名或 DNS。
 
+### 构建监听路径（Build watch paths）
+
+[路径清单](./cloudflare-build-watch-paths.json) 是主站和分支预览共用的规则。Cloudflare 不会因为提交这个文件就更新后台；这也不是 `wrangler.preview.jsonc` 的配置项。手动设置时，在 **Settings → Build → Build watch paths** 将 `path_includes`、`path_excludes` 分别填到 **Include paths**、**Exclude paths**，每个数组元素一条。一次推送同时修改文档和 `src/` 时仍会构建。不要排除整个 `tests/`，网站构建也会类型检查测试代码。
+
+也可以从仓库根目录用 [Workers Builds API](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/#update-build-settings) 同步，不必逐条复制。先运行下面的 `jq` 查看请求内容（不联网）：
+
+```sh
+jq '{production_settings: ., previews_base_config: .}' docs/cloudflare-build-watch-paths.json
+```
+
+需要应用时，在本机设置 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_WORKER_TAG`（`metrochan` 的 `script_tag`，不是名称）和 `CLOUDFLARE_API_TOKEN`（用户创建、限目标账户的 **Workers Builds Configuration: Edit** 令牌，不要提交）。确认后执行：
+
+```sh
+jq '{production_settings: ., previews_base_config: .}' docs/cloudflare-build-watch-paths.json |
+  curl --fail-with-body --silent --show-error --request PATCH \
+    "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/builds/workers/${CLOUDFLARE_WORKER_TAG:?}" \
+    --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN:?}" \
+    --header 'Content-Type: application/json' --data-binary @-
+```
+
+该请求只更新监听路径，不修改构建命令或切换预览模式。在新版 Worker Previews 中，预览基础配置默认只影响之后创建的预览，不覆盖已有分支预览。规则匹配顺序见[官方说明](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/)。
+
 ## Cloudflare Worker Previews（可选）
 
 切换后**不能退回使用生产设置的旧预览模式**。在 `metrochan` 的切换弹窗里可选 **Not now** 暂时跳过。新预览不继承生产设置：本站代码只用静态文件，不需要运行时变量、Secrets 或数据绑定。若后台另有自定义绑定，先为预览配置测试资源；核对后再勾选 **I have configured my Preview settings**。
