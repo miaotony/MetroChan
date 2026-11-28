@@ -11,6 +11,7 @@
 .sp-star:hover{filter:brightness(1.05)}
 html[data-theme="dark"] .sp-star{background:#3a2f12;color:#ffd666;border:1px solid #8a6d1f;box-shadow:0 2px 0 #5c4a14}
 .sp-issue{background:#eaf3fd;color:#0d4f8b;border:1px solid #a9c9ea;box-shadow:0 2px 0 #a9c9ea}
+.foot a.sp-download{background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 2px 0 var(--border)}
 html[data-theme="dark"] .sp-issue{background:#12263c;color:#8fc2ff;border:1px solid #2f6294;box-shadow:0 2px 0 #2f6294}
 
 .sp-pay{text-align:center}

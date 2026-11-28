@@ -8,12 +8,12 @@
 
 https://github.com/user-attachments/assets/b283f053-b7ce-441b-8f2f-979c4e7f6616
 
-开发使用 Node 24：`npm ci` 安装依赖，`npm run dev` 启动热更新。`npm run build` 从同一套 TypeScript 源码生成两个产物：
+开发使用 Node 24：`npm ci` 安装依赖，`npm run dev` 启动热更新。发布时运行 `npm run build` 或 `npm run build:web`，两者都从同一套 TypeScript 源码生成以下产物：
 
-- **网站**：发布 `dist/`，`npm run preview` 可本地预览。官方路径按需加载，不随首屏打包。只要网站时运行 `npm run build:web`。
-- **离线文件**：用浏览器打开 `release/MetroChan-offline.html` 即可查询，无需网络或本地服务。分享二维码可扫码，也可点按；打开的是在线版的对应行程，不会泄露本机路径或附件地址。禁用脚本的文件预览器仅显示通往在线首页的备用码。只做离线版时运行 `npm run build:offline`。
+- **网站**：只发布 `dist/`，`npm run preview` 可本地预览。站点页脚的「下载离线版」通过相对地址 `./MetroChan-offline.html` 下载与站点同版本的文件；开发模式不显示此入口。官方路径按需加载，不随首屏打包。
+- **离线文件**：`release/MetroChan-offline.html` 与 `dist/MetroChan-offline.html` 逐字节相同，可单独分发。用浏览器打开下载的 HTML 即可查询，无需网络或本地服务；文件内没有自下载入口。分享二维码可扫码，也可点按；打开的是在线版的对应行程，不会泄露本机路径或附件地址。禁用脚本的文件预览器仅显示通往在线首页的备用码。`npm run build:offline` 只生成 `release/MetroChan-offline.html`，不会更新 `dist/`。
 
-不要直接托管源码。Cloudflare 主站和 Pages 备用站的切换见[部署说明](docs/deploy.md)，回归验证见[测试说明](tests/README.md)。离线文件不是 PWA；添加到桌面、Service Worker 缓存与更新策略留待后续单独实现。
+不要直接托管源码。Cloudflare 主站和 Pages 备用站的切换见[部署说明](docs/deploy.md)，回归验证见[测试说明](tests/README.md)。离线文件不是 PWA。后续 PWA 将与可下载的 HTML 并存；添加到桌面、Service Worker 缓存与更新策略单独实现，无需预缓存该下载文件。
 
 ## 功能
 

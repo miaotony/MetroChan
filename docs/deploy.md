@@ -1,9 +1,9 @@
 # MetroChan 部署与回滚
 
-`npm run build` 一次生成两份产物，用途不同：
+`npm run build` 和 `npm run build:web` 都应一次生成可部署的网站和单独分发的离线文件：
 
-- **网站 `dist/`**：只部署这个目录。站点根目录应直接包含 `index.html` 和 `assets/` 等静态资源；同一份产物须在 `/` 和 `/MetroChan/` 下都能工作。地图和路径的 `.bin` 是应用自己的 gzip 数据，不要给这些文件手动设置 `Content-Encoding: gzip`。
-- **离线文件 `release/MetroChan-offline.html`**：单独分发，直接用浏览器打开，无需本地服务器。不要把它复制进 `dist/`，也不要部署 `release/`、`public/` 或仓库根目录。
+- **网站 `dist/`**：只部署这个目录。站点根目录应直接包含 `index.html`、`assets/` 和同版本的 `MetroChan-offline.html`；同一份产物须在 `/` 和 `/MetroChan/` 下都能工作。地图和路径的 `.bin` 是应用自己的 gzip 数据，不要给这些文件手动设置 `Content-Encoding: gzip`。
+- **离线文件 `release/MetroChan-offline.html`**：保留供单独分发，与 `dist/MetroChan-offline.html` 逐字节相同。`npm run build:offline` 只生成这份 `release/` 文件，不更新 `dist/`。不要部署 `release/`、`public/` 或仓库根目录。
 
 ## 发布前验证
 
@@ -22,15 +22,19 @@ npm run test:offline
 
 macOS 安装浏览器时可省略 `--with-deps`。两次网站验证和离线验证都使用同一次构建的产物。视觉比对使用当前系统、同一浏览器渲染的原版和候选页；不要设置 `CAPTURE_BASELINE` 来处理失败。
 
+发布前用 `cmp dist/MetroChan-offline.html release/MetroChan-offline.html` 核对两份文件。线上资源预算（≤512 KiB）不含 `dist/MetroChan-offline.html`；离线 HTML 按单文件预算（≤480 KiB）单独计量。
+
 ## 下载离线版
+
+在已发布站点的页脚点击「下载离线版」，链接使用相对地址 `./MetroChan-offline.html`，因此在主站和子路径下都会下载本站同版本的 HTML。用浏览器直接打开即可查询，无需本地服务器。离线文件没有自下载入口，开发模式也不显示下载入口。
 
 手动验证时，`upload_offline` 默认勾选。全部测试通过后，从该次 Actions 运行的 **Artifacts → MetroChan-offline** 下载压缩包，解压后打开其中的 HTML。产物保留 7 天，不创建 GitHub Release，也不发布网站。取消勾选只跳过上传，仍会测试离线文件。
 
-这是可复制的单文件快照，不是 PWA：无需先访问线上站点，也不依赖 Service Worker 缓存。更新时下载新版 HTML 替换旧文件；可安装的在线应用和缓存更新策略留待未来单独设计。
+这是可复制的单文件快照，不是 PWA：无需先访问线上站点，也不依赖 Service Worker 缓存。更新时下载新版 HTML 替换旧文件。后续可安装的 PWA 与可下载的 HTML 并存，缓存更新策略单独设计，无需预缓存该下载文件。
 
 ## Cloudflare Workers Builds（主站）
 
-先在 Cloudflare 的 **Workers & Pages** 中确认现有项目类型；**Workers Builds** 和 **Cloudflare Pages** 不是同一条发布流程：
+Cloudflare 统一用 `npm run build` 构建，仅发布 `dist/`，无需额外的 `cp` 步骤。先在 Cloudflare 的 **Workers & Pages** 中确认现有项目类型；**Workers Builds** 和 **Cloudflare Pages** 不是同一条发布流程：
 
 | 项目类型 | 构建与发布的配置 |
 | --- | --- |

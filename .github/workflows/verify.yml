@@ -35,11 +35,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Check web and offline outputs are separate
+      - name: Check the site offers the verified offline file
         run: |
           test -s dist/index.html
           test -s release/MetroChan-offline.html
-          test -z "$(find dist -name MetroChan-offline.html -print -quit)"
+          cmp dist/MetroChan-offline.html release/MetroChan-offline.html
       - run: npx playwright install --with-deps chromium --only-shell
       - name: Test dist at /
         run: npm run test:e2e

@@ -26,7 +26,9 @@ assert.deepEqual((await readdir('data/official/routes')).sort(), expected, 'Miss
 if (target !== 'offline') {
   const assets = await files('dist');
   assert.ok(assets.some(file => file.name === 'index.html'), 'Missing web entry');
-  budget('Website', assets.reduce((sum, file) => sum + file.size, 0), 512);
+  const download = await stat('dist/MetroChan-offline.html');
+  budget('Hosted offline download', download.size, 480);
+  budget('Website (excluding offline download)', assets.reduce((sum, file) => sum + file.size, 0) - download.size, 512);
   const blocks = assets.filter(file => /^\d+-[\w-]+\.bin$/.test(file.name));
   assert.deepEqual(blocks.map(file => `${file.name.split('-')[0]}.bin`).sort(), expected, 'Expected all route blocks');
   budget('All route blocks', blocks.reduce((sum, file) => sum + file.size, 0), 145);

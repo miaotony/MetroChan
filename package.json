@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && node scripts/build-offline.mjs && node scripts/check-size.mjs",
-    "build:web": "tsc --noEmit && vite build && node scripts/check-size.mjs web",
+    "build": "tsc --noEmit && vite build && node scripts/build-offline.mjs --publish && node scripts/check-size.mjs",
+    "build:web": "npm run build",
     "build:offline": "tsc --noEmit && node scripts/build-offline.mjs && node scripts/check-size.mjs offline",
     "size": "node scripts/check-size.mjs",
     "preview": "vite preview",

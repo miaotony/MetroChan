@@ -51,7 +51,10 @@ async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, 
       window.scrollTo(0, 0);
     });
 
-    const options = { fullPage: true, scale: 'css', animations: 'disabled', caret: 'hide' } as const;
+    const options = {
+      fullPage: true, scale: 'css', animations: 'disabled', caret: 'hide',
+      style: '.foot a[download="MetroChan-offline.html"] { display: none !important; }',
+    } as const;
     let previous = await page.screenshot(options);
     await expect.poll(async () => {
       const current = await page.screenshot(options);

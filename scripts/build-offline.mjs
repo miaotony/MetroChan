@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, serialize } from 'parse5';
@@ -31,6 +31,9 @@ const entry = scripts[0];
 const entryPath = entry.attrs.find(attr => attr.name === 'src')?.value;
 assert.equal(entryPath, '/src/main.ts');
 entry.parentNode.childNodes = entry.parentNode.childNodes.filter(node => node !== entry);
+const download = elements.find(node => node.tagName === 'template' && node.attrs.some(attr => attr.name === 'id' && attr.value === 'offline-download'));
+assert.ok(download, 'Expected the hosted download template');
+download.parentNode.childNodes = download.parentNode.childNodes.filter(node => node !== download);
 
 const bundles = await build({
   root: fileURLToPath(root),
@@ -89,5 +92,10 @@ append(body, 'script', {}, copies.join('') + js.code.replace(/<\/script/gi, '<\\
 const target = new URL('../release/', import.meta.url);
 await mkdir(target, { recursive: true });
 const html = serialize(page);
-await writeFile(new URL('MetroChan-offline.html', target), html);
+const standalone = new URL('MetroChan-offline.html', target);
+await writeFile(standalone, html);
 console.log(`release/MetroChan-offline.html (${Buffer.byteLength(html).toLocaleString('en-US')} bytes)`);
+if (process.argv.includes('--publish')) {
+  await copyFile(standalone, new URL('dist/MetroChan-offline.html', root));
+  console.log('Published dist/MetroChan-offline.html');
+}
