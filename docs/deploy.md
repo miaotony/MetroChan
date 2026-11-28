@@ -30,7 +30,15 @@ macOS 安装浏览器时可省略 `--with-deps`。两次网站验证和离线验
 
 手动运行时，`upload_offline` 默认勾选。全部测试通过后，从该次 Actions 运行的 **Artifacts → MetroChan-offline** 下载压缩包，解压后打开其中的 HTML。附件保留 7 天，不创建 GitHub Release。这个选项只控制附件，不影响离线文件的测试、站内下载或 Pages 发布。
 
-这是可复制的单文件快照，不是 PWA：无需先访问线上站点，也不依赖 Service Worker 缓存。更新时下载新版 HTML 替换旧文件。后续可安装的 PWA 与可下载的 HTML 并存，缓存更新策略单独设计，无需预缓存该下载文件。
+这是可复制的单文件快照，不是 PWA：无需先访问线上站点，也不注册 Service Worker。更新时下载新版 HTML 替换旧文件。
+
+## 可安装的桌面应用（PWA）
+
+同一个 `dist/` 还包含 `manifest.webmanifest`、`icons/` 和 `sw.js`。主站和 Pages 均使用 HTTPS，按原流程部署完整目录即可，不用改 Cloudflare、GitHub Pages 或 DNS。启动地址、作用域和图标均相对于部署目录；应用 ID 默认继承稳定的启动地址。不要显式写 `"id": "./"`：浏览器会把它解析到域名根路径，而非 `/MetroChan/`。不要把 `sw.js` 配成长期不变的静态资源，也不要把清单或脚本重写到 HTML。
+
+页面加载后才注册 Worker。它按本次构建的内容生成缓存版本，在后台一次性保存首页、应用资源和所有官方数据块，不缓存分享大图、外部链接、带行程参数的 URL 或 `MetroChan-offline.html`。行程链接断网时读取同一份首页，再从原 URL 恢复参数。新版若有文件下载失败，不替换旧版；准备成功后，在旧版窗口全部关闭后接管，只清理此应用、此作用域的旧缓存。
+
+本地使用 `npm run build && npm run preview`，在 `localhost` 打开验证；`npm run dev` 和离线 HTML 均不注册 Worker。修改品牌图标时，可在 Playwright Chromium 已安装的环境执行 `node scripts/pwa-icons.mjs`，从 `public/favicon.svg` 重新生成两张实心底 PNG；部署构建不依赖浏览器。
 
 ## Cloudflare Workers Builds（主站）
 

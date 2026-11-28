@@ -1,0 +1,15 @@
+{
+  "name": "MetroChan · 魔都地铁酱",
+  "short_name": "魔都地铁酱",
+  "description": "查上海地铁票价和换乘路线，算算每月通勤要花多少钱。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#EE322B",
+  "background_color": "#faf9f6",
+  "icons": [
+    { "src": "./icons/metro-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/metro-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
