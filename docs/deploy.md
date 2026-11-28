@@ -84,8 +84,10 @@ jq '{production_settings: ., previews_base_config: .}' docs/cloudflare-build-wat
 
 | 触发方式 | 验证通过后的行为 |
 | --- | --- |
-| 推送到 `main`（含合并 PR） | 自动发布测试过的 `dist/`，无需手动点构建。 |
+| 推送到 `main`（含合并 PR） | 仅改动下列忽略路径时跳过整次运行；其他情况自动发布测试过的 `dist/`。 |
 | **Actions → Verify MetroChan → Run workflow** | 默认只验证。如需手动发布，选择 `main` 并勾选 **Deploy the tested dist to GitHub Pages (main only)**。其他分支或标签即使勾选也不会发布。 |
+
+推送的忽略路径在 [Pages 工作流](../.github/workflows/verify.yml) 的 `on.push.paths-ignore` 中配置：根目录的 `README.md`、`docs/**`、`video/**`、`tests/baselines/**`。只要同次推送还改了源码、工作流或测试代码，就照常运行。此规则不影响手动运行，也不读取 Cloudflare 的监听清单。
 
 PR、其他分支的推送和标签推送不自动触发此工作流。两种触发方式都只构建一次；`/`、`/MetroChan/` 和离线 HTML 全部验证通过后，才会按上表决定是否发布同一份产物。若验证失败，备用站保留上一版，可在 Actions 日志和 `regression-diagnostics` 中排查。
 

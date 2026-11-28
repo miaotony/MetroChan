@@ -25,4 +25,4 @@ Linux 首次安装浏览器可加 `--with-deps`。`npm run build` 和 `npm run b
 - 自动比对在同一系统、字体和浏览器上分别渲染参考提交和候选页面。截图时仅隐藏旧版没有的「下载离线版」链接；另有桌面点击和手机触摸测试验证真实入口。失败时在 `test-results/` 查看截图、差异和 trace。
 - `TEST_SITE` 指向候选静态站点目录；`TEST_PREFIX=/MetroChan/` 检查子路径部署。固定站对结果在 `fixtures/`，不是从待测页面即时计算的期望值。
 - CI 失败时，从该次运行下载 `regression-diagnostics`：其中包含已产生的 Playwright 结果和报告。离线浏览器测试的失败 trace 位于 `test-results/offline/`；即使没有生成 trace，只要该步骤已启动，就可以看 `offline-test.log`。
-- 推送到 `main`（含合并 PR）会自动验证并发布 `dist/` 到 Pages；其他分支、标签的推送和 PR 不自动触发。仍可在 Actions 中手动运行同一套验证、下载 `MetroChan-offline` 附件；手动运行只有在 `main` 上勾选 `deploy_pages` 才发布。见[部署与下载说明](../docs/deploy.md)。
+- 推送到 `main`（含合并 PR）会自动验证并发布 `dist/` 到 Pages，除非全部改动都在[部署说明列出的忽略路径](../docs/deploy.md)内。工作流和测试代码不忽略。其他分支、标签的推送和 PR 不自动触发；手动运行不受路径限制，可下载 `MetroChan-offline` 附件，只有在 `main` 上勾选 `deploy_pages` 才发布。

@@ -3,6 +3,11 @@ name: Verify MetroChan
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'video/**'
+      - 'tests/baselines/**'
   workflow_dispatch:
     inputs:
       upload_offline:
