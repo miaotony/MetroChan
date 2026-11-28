@@ -63,20 +63,20 @@ jq '{production_settings: ., previews_base_config: .}' docs/cloudflare-build-wat
     --header 'Content-Type: application/json' --data-binary @-
 ```
 
-该请求只更新监听路径，不修改构建命令或切换预览模式。在新版 Worker Previews 中，预览基础配置默认只影响之后创建的预览，不覆盖已有分支预览。规则匹配顺序见[官方说明](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/)。
+该请求只更新监听路径，不修改构建或部署命令。`previews_base_config` 默认只影响之后创建的预览，不覆盖已有分支预览。规则匹配顺序见[官方说明](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/)。
 
-## Cloudflare Worker Previews（可选）
+## Cloudflare Worker Previews（分支预览）
 
-切换后**不能退回使用生产设置的旧预览模式**。在 `metrochan` 的切换弹窗里可选 **Not now** 暂时跳过。新预览不继承生产设置：本站代码只用静态文件，不需要运行时变量、Secrets 或数据绑定。若后台另有自定义绑定，先为预览配置测试资源；核对后再勾选 **I have configured my Preview settings**。
+`metrochan` 已启用 Worker Previews。非生产分支的推送触发构建时，Workers Builds 会创建或更新该分支的预览，不会发布到生产主站。
 
-使用 Wrangler 4.135.0 或更高版本。第一条是仓库根目录的 **Build command**；第二条填入截图中的 **New preview command**，不要改生产 **Deploy command**。每个要预览的分支都要包含 `wrangler.preview.jsonc`，重试时选已包含它的提交：
+| 构建设置（仓库根目录） | 命令 |
+| --- | --- |
+| Build command | `npm run build` |
+| Preview command（Wrangler 4.135.0 或更高版本） | `npx wrangler preview --config wrangler.preview.jsonc` |
 
-```sh
-npm run build
-npx wrangler preview --config wrangler.preview.jsonc
-```
+预览从当前分支的 [`wrangler.preview.jsonc`](../wrangler.preview.jsonc) 读取 `assets.directory`，上传 `./dist`；预览名默认取自 Git 分支，不传 `--name`。这份配置不用于生产 **Deploy command**。
 
-预览命令不支持 `--assets`：资源目录由独立配置的顶层 `assets.directory` 指向 `./dist`；`previews` 必须声明，可以是 `{}`。配置中的 `name` 是 Worker 名，命令行的 `--name` 指定的是预览名，因此这里不传。此配置不用于生产部署。详见官方[入门指南](https://developers.cloudflare.com/workers/previews/get-started/)和[预览配置](https://developers.cloudflare.com/workers/previews/configuration/)。
+预览不继承生产环境的变量、Secrets 或数据绑定。本站只提供静态文件，因此 `previews` 为 `{}`；以后如需绑定，请为预览配置独立的测试资源。详见[官方预览配置说明](https://developers.cloudflare.com/workers/previews/configuration/)。
 
 ## GitHub Pages（手动备用）
 
