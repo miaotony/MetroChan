@@ -1,11 +1,6 @@
 .foot{margin-top:36px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
 .foot p{margin-bottom:4px}
 .foot a{color:var(--muted)}
-.foot a.sp-btn{color:inherit}
-.foot a.sp-star{color:#7a5200}
-.foot a.sp-issue{color:#0d4f8b}
-html[data-theme="dark"] .foot a.sp-issue{color:#8fc2ff}
-html[data-theme="dark"] .foot a.sp-star{color:#ffd666}
 .foot .disclaimer{margin-top:12px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-line);
   border-radius:9px;color:var(--red);font-size:13px;font-weight:600}
 .foot .disclaimer b{font-weight:800}
