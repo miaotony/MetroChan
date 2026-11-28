@@ -26,7 +26,7 @@ function tabURL(base: string | undefined, setting: string, tab: Tab) {
   return url.href;
 }
 
-async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, theme: Theme) {
+async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, theme: Theme, referenceStyle = '') {
   const page = await browser.newPage({
     viewport: viewports[layout], screen: viewports[layout], deviceScaleFactor: 1,
     isMobile: layout === 'mobile' && browser.browserType().name() !== 'firefox',
@@ -53,7 +53,7 @@ async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, 
 
     const options = {
       fullPage: true, scale: 'css', animations: 'disabled', caret: 'hide',
-      style: '.foot a[download="MetroChan-offline.html"] { display: none !important; }',
+      style: `.foot a[download="MetroChan-offline.html"] { display: none !important; }\n${referenceStyle}`,
     } as const;
     let previous = await page.screenshot(options);
     await expect.poll(async () => {
@@ -96,7 +96,8 @@ for (const layout of ['desktop', 'mobile'] as const) {
         const saveReference = process.env.CAPTURE_BASELINE === '1';
         if (saveReference && process.platform !== 'darwin') throw new Error('Capture reference PNGs on macOS only.');
         const baselineURL = tabURL(process.env.BASELINE_URL, 'BASELINE_URL', tab);
-        const original = await test.step('Render archived original', () => capture(browser, baselineURL, tab, layout, theme));
+        const referenceStyle = saveReference ? '' : '.cost-inputs > .toggle { width: 100%; }';
+        const original = await test.step('Render archived original', () => capture(browser, baselineURL, tab, layout, theme, referenceStyle));
         if (saveReference) {
           const directory = resolve(dirname(info.file), '../baselines', browserName);
           await mkdir(directory, { recursive: true });

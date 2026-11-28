@@ -93,6 +93,27 @@ test('sharing includes optional station and ride parameters and restores the tri
   await expect(best.getByRole('cell', { name: '最低', exact: true })).toBeVisible();
 });
 
+test('monthly ride controls fill the row above the discount on both tabs', async ({ page }) => {
+  await page.goto('./');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const tab of ['站到站', '按乘距']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      const layout = await page.locator('.panel.active .cost-inputs').evaluate((controls, narrow) => {
+        const bounds = (selector: string) => controls.querySelector(selector)!.getBoundingClientRect();
+        const slider = bounds('[type=range]');
+        const unit = bounds('.km-label');
+        return {
+          rightGap: controls.getBoundingClientRect().right - (narrow ? slider : unit).right,
+          discountGap: bounds('.toggle').top - Math.max(slider.bottom, bounds('[type=number]').bottom, unit.bottom),
+        };
+      }, width === 390);
+      expect(layout.discountGap, `${tab} at ${width}px: discount starts on its own row`).toBeGreaterThan(0);
+      expect(Math.abs(layout.rightGap), `${tab} at ${width}px: ride controls reach the right edge`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test('hearing fares are opt-in and stay in sync across station and distance tabs', async ({ page }) => {
   await page.goto('./');
   await selectDisneyPreset(page);
