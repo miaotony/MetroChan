@@ -24,7 +24,7 @@ Linux 首次安装浏览器可加 `--with-deps`。`npm run build` 和 `npm run b
 
 - 原版参考固定为 `518a2400ac6cacab8e97b809f4c7bc0a8bd44779`，浅克隆请先取回这个提交。测试从 Git 临时解包，不检出或修改其他分支。
 - `baselines/chromium/` 保留重构前的 16 张整页截图（macOS、锁定的 Chromium、桌面 1440×900 / 手机 390×844、亮/暗）。只有显式设置 `CAPTURE_BASELINE=1` 运行 `visual.spec.ts` 才会重拍参考图；不要用更新截图来处理失败。
-- 自动比对在同一系统、字体和浏览器上分别渲染参考提交和候选页面。截图时隐藏旧版没有的「下载离线版」和「添加到桌面」入口。仅在比对参考页时让月度通勤的折扣选项独占一行，不改变候选页布局或存档基线；另有测试检查桌面和手机的滑块排布、下载和安装入口。失败时在 `test-results/` 查看截图、差异和 trace。
+- 自动比对在同一系统、字体和浏览器上分别渲染参考提交和候选页面。截图时隐藏旧版没有的「下载离线版」和「添加到桌面」入口。仅在比对参考页时补上标题左边的 Logo、调整手机标题字号，并让月度通勤的折扣选项独占一行；不改变候选页布局或存档基线。另有测试检查桌面和手机的滑块排布、下载和安装入口。失败时在 `test-results/` 查看截图、差异和 trace。
 - `TEST_SITE` 指向候选静态站点目录；`TEST_PREFIX=/MetroChan/` 检查子路径部署。固定站对结果在 `fixtures/`，不是从待测页面即时计算的期望值。
 - CI 失败时，从该次运行下载 `regression-diagnostics`：其中包含已产生的 Playwright 结果和报告。离线浏览器测试的失败 trace 位于 `test-results/offline/`；即使没有生成 trace，只要该步骤已启动，就可以看 `offline-test.log`。
 - 推送到 `main`（含合并 PR）会自动验证并发布 `dist/` 到 Pages，除非全部改动都在[部署说明列出的忽略路径](../docs/deploy.md)内。工作流和测试代码不忽略。其他分支、标签的推送和 PR 不自动触发；手动运行不受路径限制，可下载 `MetroChan-offline` 附件，只有在 `main` 上勾选 `deploy_pages` 才发布。

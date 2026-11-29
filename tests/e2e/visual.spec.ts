@@ -96,7 +96,12 @@ for (const layout of ['desktop', 'mobile'] as const) {
         const saveReference = process.env.CAPTURE_BASELINE === '1';
         if (saveReference && process.platform !== 'darwin') throw new Error('Capture reference PNGs on macOS only.');
         const baselineURL = tabURL(process.env.BASELINE_URL, 'BASELINE_URL', tab);
-        const referenceStyle = saveReference ? '' : '.cost-inputs > .toggle { width: 100%; }';
+        const referenceStyle = saveReference ? '' : `
+          .cost-inputs > .toggle { width: 100%; }
+          header h1 { position: relative; padding-left: 1.57em; }
+          header h1::before { content: url(favicon.svg); position: absolute; inset: 0 auto 0 0; margin: auto; width: 1.25em; height: 1.25em; }
+          @media (max-width: 640px) { header h1 .h1-cn { font-size: .85em; margin-left: .35em; } }
+        `;
         const original = await test.step('Render archived original', () => capture(browser, baselineURL, tab, layout, theme, referenceStyle));
         if (saveReference) {
           const directory = resolve(dirname(info.file), '../baselines', browserName);
