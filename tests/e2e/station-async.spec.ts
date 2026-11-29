@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures';
 
+test.use({ serviceWorkers: 'block' });
+
 test('a previous blur does not close search suggestions after the user refocuses', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#routeResult .fare-big')).toBeVisible();

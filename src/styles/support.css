@@ -12,6 +12,10 @@
 .sp-issue{--btn-bg:#eaf3fd;--btn-ink:#0d4f8b;--btn-line:#a9c9ea;--night-bg:#12263c;--night-ink:#8fc2ff;--night-line:#2f6294}
 .sp-download{--btn-bg:#c0ead7;--btn-ink:#105c49;--btn-line:#83bfaa;--night-bg:#183b32;--night-ink:#a2efd1;--night-line:#397c66;justify-content:center;min-height:44px;white-space:nowrap}
 .sp-download svg{width:18px;height:18px;flex:none}
+.sp-install{--btn-bg:#eee9fb;--btn-ink:#51377e;--btn-line:#baa8d5;--night-bg:#30283f;--night-ink:#e2ceff;--night-line:#70598a;min-height:44px;font-family:inherit;cursor:pointer}
+.sp-actions .sp-install[hidden]{display:none}
+.sp-install:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#installHelp{flex-basis:100%;color:var(--ink);margin:0}
 html[data-theme="dark"] .sp-btn{--btn-bg:var(--night-bg);--btn-ink:var(--night-ink);--btn-line:var(--night-line);--btn-shadow:var(--night-shadow,var(--night-line))}
 @media (prefers-color-scheme:dark){
   html:not([data-theme="light"]) .sp-btn{--btn-bg:var(--night-bg);--btn-ink:var(--night-ink);--btn-line:var(--night-line);--btn-shadow:var(--night-shadow,var(--night-line))}

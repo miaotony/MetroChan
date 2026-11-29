@@ -9,16 +9,19 @@ import { byId } from './ui/dom';
 import { initNavigation } from './ui/navigation';
 import { initShare } from './ui/share';
 
-initNavigation();
-const toggles = ['showHearing', 'showHearingS2s'].map(id => byId<HTMLInputElement>(id));
-toggles.forEach(toggle => toggle.addEventListener('change', () => setHearing(toggle.checked)));
-onHearingChange(() => {
-  document.body.classList.toggle('show-hearing', getHearing());
-  toggles.forEach(toggle => { toggle.checked = getHearing(); });
-});
-initDistance();
-initCities();
-const stations = initStations();
-initShare(stations);
-initChange();
-initChrome();
+export function initApp() {
+  initNavigation();
+  const toggles = ['showHearing', 'showHearingS2s'].map(id => byId<HTMLInputElement>(id));
+  toggles.forEach(toggle => toggle.addEventListener('change', () => setHearing(toggle.checked)));
+  onHearingChange(() => {
+    document.body.classList.toggle('show-hearing', getHearing());
+    toggles.forEach(toggle => { toggle.checked = getHearing(); });
+  });
+  initDistance();
+  initCities();
+  const stations = initStations();
+  initShare(stations);
+  initChange();
+  initChrome();
+  return stations;
+}

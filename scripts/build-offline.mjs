@@ -29,11 +29,11 @@ const scripts = elements.filter(node => node.tagName === 'script');
 assert.equal(scripts.length, 1, 'Expected one application entry');
 const entry = scripts[0];
 const entryPath = entry.attrs.find(attr => attr.name === 'src')?.value;
-assert.equal(entryPath, '/src/main.ts');
+assert.equal(entryPath, '/src/hosted.ts');
 entry.parentNode.childNodes = entry.parentNode.childNodes.filter(node => node !== entry);
-const download = elements.find(node => node.tagName === 'template' && node.attrs.some(attr => attr.name === 'id' && attr.value === 'offline-download'));
-assert.ok(download, 'Expected the hosted download template');
-download.parentNode.childNodes = download.parentNode.childNodes.filter(node => node !== download);
+const actions = elements.find(node => node.tagName === 'template' && node.attrs.some(attr => attr.name === 'id' && attr.value === 'hosted-actions'));
+assert.ok(actions, 'Expected the hosted installation and download controls');
+actions.parentNode.childNodes = actions.parentNode.childNodes.filter(node => node !== actions);
 
 const bundles = await build({
   root: fileURLToPath(root),
@@ -42,7 +42,7 @@ const bundles = await build({
   define: networkDefines(),
   build: {
     write: false, target: 'es2022', modulePreload: false, cssCodeSplit: false,
-    lib: { entry: fileURLToPath(new URL(`.${entryPath}`, root)), name: 'MetroChan', formats: ['iife'] },
+    lib: { entry: fileURLToPath(new URL('src/portable.ts', root)), name: 'MetroChan', formats: ['iife'] },
   },
 });
 const output = (Array.isArray(bundles) ? bundles : [bundles]).flatMap(bundle => bundle.output);
