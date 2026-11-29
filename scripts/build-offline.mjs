@@ -42,7 +42,7 @@ const bundles = await build({
   define: networkDefines(),
   build: {
     write: false, target: 'es2022', modulePreload: false, cssCodeSplit: false,
-    lib: { entry: fileURLToPath(new URL('src/main.ts', root)), name: 'MetroChan', formats: ['iife'] },
+    lib: { entry: fileURLToPath(new URL('src/portable.ts', root)), name: 'MetroChan', formats: ['iife'] },
   },
 });
 const output = (Array.isArray(bundles) ? bundles : [bundles]).flatMap(bundle => bundle.output);

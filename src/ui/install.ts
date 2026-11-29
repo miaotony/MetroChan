@@ -1,4 +1,6 @@
 import { byId } from './dom';
+import { watchUpdates } from './update';
+import type { UpdateTrip } from './update-trip';
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
@@ -16,7 +18,7 @@ function manualSteps(): string {
   return '在 Chrome 或 Edge 的浏览器菜单中选「安装应用」或「添加到主屏幕」。如果没有此选项，请用支持安装的浏览器打开本站。';
 }
 
-export function initInstall(): void {
+export function initInstall(trip: UpdateTrip): void {
   if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
   const button = byId<HTMLButtonElement>('installApp');
   const help = byId('installHelp');
@@ -65,6 +67,7 @@ export function initInstall(): void {
   async function register(): Promise<void> {
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      watchUpdates(registration, trip);
       const pending = registration.installing;
       const update = () => {
         if (registration.active || pending?.state === 'activated') state.textContent = '已可离线查询全部站对。';

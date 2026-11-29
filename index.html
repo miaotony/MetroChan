@@ -341,6 +341,14 @@
             </a>
             <button type="button" class="sp-btn sp-install" id="installApp" aria-controls="installHelp" aria-expanded="false" hidden>添加到桌面</button>
             <p id="installHelp" role="status" hidden><span id="installSteps"></span> <span id="offlineState"></span></p>
+            <button type="button" class="sp-btn sp-install" id="reviewUpdate" aria-haspopup="dialog" hidden>查看可用更新</button>
+            <dialog class="pwa-update" id="updateDialog" aria-labelledby="updateTitle" aria-describedby="updateCopy">
+              <div class="update-brand"><img src="./favicon.svg" alt="" width="38" height="38"><div><strong>MetroChan</strong><small>魔都地铁酱</small></div><span class="update-badge">已下载</span></div>
+              <h2 id="updateTitle" tabindex="-1" autofocus>新版本已就绪</h2>
+              <p id="updateCopy">更新后会回到当前查询，不用从头再来。</p>
+              <div class="update-ticket"><span>更新后继续</span><div><strong id="updateTrip"></strong><small id="updateDetail"></small></div></div>
+              <div class="update-actions"><button type="button" id="updateLater">稍后</button><button type="button" id="updateNow">立即更新</button></div>
+            </dialog>
           </template>
         </div>
       </div>

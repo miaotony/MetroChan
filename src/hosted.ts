@@ -1,4 +1,7 @@
-import './main';
+import { initApp } from './main';
 import { initInstall } from './ui/install';
+import { updateTrip } from './ui/update-trip';
+import './styles/update.css';
 
-if (import.meta.env.PROD) initInstall();
+const stations = initApp();
+if (import.meta.env.PROD) initInstall(updateTrip(stations));

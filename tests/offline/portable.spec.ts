@@ -66,7 +66,7 @@ test('the portable snapshot has neither a self-download nor a PWA installation',
   const entry = { name: '下载离线版', exact: true };
   await expect(page.getByRole('link', entry).or(page.getByRole('button', entry))).toHaveCount(0);
   await expect(page.locator('a[href$="MetroChan-offline.html"], a[download="MetroChan-offline.html"]')).toHaveCount(0);
-  await expect(page.locator('link[rel="manifest"], #installApp')).toHaveCount(0);
+  await expect(page.locator('link[rel="manifest"], #installApp, #updateDialog, #reviewUpdate')).toHaveCount(0);
 });
 
 test('both offline reward images decode to the original 432×432 pixels', async ({ portable: page }) => {
