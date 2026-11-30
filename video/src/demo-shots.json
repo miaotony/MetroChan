@@ -1,0 +1,72 @@
+{
+  "initialKm": 16,
+  "presetKm": 30,
+  "offline": {
+    "trip": "人民广场 → 迪士尼",
+    "frequency": "52 次/月",
+    "fare": 8,
+    "ready": "已可离线查询全部站对。"
+  },
+  "shots": {
+    "city-start": {
+      "width": 1440,
+      "height": 992,
+      "target": {
+        "x": 0.3042,
+        "y": 0.1338
+      }
+    },
+    "city-preset": {
+      "width": 1440,
+      "height": 992,
+      "target": {
+        "x": 0.0704,
+        "y": 0.3079
+      }
+    },
+    "city-filter": {
+      "width": 1440,
+      "height": 992
+    },
+    "pwa-footer": {
+      "width": 700,
+      "height": 450,
+      "target": {
+        "x": 0.5914,
+        "y": 0.8083
+      }
+    },
+    "pwa-guide": {
+      "width": 700,
+      "height": 604
+    },
+    "pwa-ready": {
+      "width": 288,
+      "height": 34
+    },
+    "pwa-presets": {
+      "width": 600,
+      "height": 286,
+      "target": {
+        "x": 0.2196,
+        "y": 0.3679
+      }
+    },
+    "pwa-journey": {
+      "width": 600,
+      "height": 328
+    },
+    "pwa-update": {
+      "width": 708,
+      "height": 660,
+      "target": {
+        "x": 0.6813,
+        "y": 0.8513
+      }
+    },
+    "pwa-restored": {
+      "width": 600,
+      "height": 316
+    }
+  }
+}

@@ -10,13 +10,15 @@ const STOPS = [
   { label: "月度通勤", from: SCENES.monthly.from },
   { label: "组合价", from: SCENES.monthly.from + MONTHLY.combo },
   { label: "按乘距", from: SCENES.distance.from },
+  { label: "城市对比", from: SCENES.cities.from },
   { label: "随身用", from: SCENES.anywhere.from },
+  { label: "桌面离线", from: SCENES.pwa.from },
 ];
 
 export const CHROME_LOGO = { x: 96, y: 44, size: 60 };
 
-const STRIP_X = 1180;
-const STRIP_W = 644;
+const STRIP_X = 868;
+const STRIP_W = 956;
 const STRIP_Y = 62;
 
 /**

@@ -75,7 +75,7 @@ const FEATURES = [
   {
     icon: "code",
     title: "开源 · 不用登录",
-    sub: "单文件静态页，打开就能用",
+    sub: "打开网址即查，也可下载离线版",
     at: ANYWHERE.open,
   },
 ] as const;
@@ -139,7 +139,7 @@ const scrollAt = (frame: number) =>
 
 const Browser: React.FC<{ frame: number; dark: Mode }> = ({ frame, dark }) => {
   const palette = tone(dark);
-  const rise = tween(frame, 6, 20, easeOut);
+  const rise = tween(frame, 1, 18, easeOut);
   const drift = tween(frame, 0, SCENES.anywhere.duration, (t) => t) * 46;
   return (
     <div
@@ -559,11 +559,11 @@ const Features: React.FC<{ frame: number; dark: Mode }> = ({ frame, dark }) => {
 const Content: React.FC<{ frame: number; dark: Mode }> = ({ frame, dark }) => (
   <>
     <SceneHeader
-      index="05"
+      index="06"
       label="随身用"
       title="揣进口袋，随时查"
-      progress={tween(frame, 2, 16, easeOut)}
-      titleProgress={tween(frame, 8, 18, easeOut)}
+      progress={tween(frame, 0, 14, easeOut)}
+      titleProgress={tween(frame, 4, 16, easeOut)}
       dark={dark}
     />
     <Features frame={frame} dark={dark} />
