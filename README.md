@@ -6,7 +6,7 @@
 
 🚇 **在线访问：<https://metrochan.miaotony.xyz/>**
 
-🎬 [宣传短片：每一趟、每个月，都帮你算清楚（MP4）](video/out/MetroChanIntro.mp4?raw=true)
+https://github.com/user-attachments/assets/2deefe16-7102-4da4-ae31-a485d2d74d59
 
 开发使用 Node 24：`npm ci` 安装依赖，`npm run dev` 启动热更新。发布时运行 `npm run build` 或 `npm run build:web`，两者都从同一套 TypeScript 源码生成以下产物：
 
