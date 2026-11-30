@@ -4,10 +4,12 @@ import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Chrome } from "./components/Chrome";
 import { Paper } from "./components/Paper";
 import { Anywhere } from "./scenes/Anywhere";
+import { Cities } from "./scenes/Cities";
 import { Cta } from "./scenes/Cta";
 import { Distance } from "./scenes/Distance";
 import { Hook } from "./scenes/Hook";
 import { Monthly } from "./scenes/Monthly";
+import { Pwa } from "./scenes/Pwa";
 import { StationToStation } from "./scenes/StationToStation";
 import { Title } from "./scenes/Title";
 import { OVERLAP, SCENES } from "./timeline";
@@ -42,6 +44,13 @@ export const Film: React.FC = () => {
         <Distance />
       </Sequence>
       <Sequence
+        name="城市对比"
+        from={SCENES.cities.from}
+        durationInFrames={SCENES.cities.duration + OVERLAP}
+      >
+        <Cities />
+      </Sequence>
+      <Sequence
         from={SCENES.title.from}
         durationInFrames={SCENES.title.duration + OVERLAP}
       >
@@ -54,6 +63,13 @@ export const Film: React.FC = () => {
         durationInFrames={SCENES.anywhere.duration + OVERLAP}
       >
         <Anywhere />
+      </Sequence>
+      <Sequence
+        name="安装、断网与更新"
+        from={SCENES.pwa.from}
+        durationInFrames={SCENES.pwa.duration + OVERLAP}
+      >
+        <Pwa />
       </Sequence>
       <Sequence from={SCENES.cta.from} durationInFrames={SCENES.cta.duration}>
         <Cta />

@@ -1,12 +1,12 @@
 # MetroChan intro film
 
-A 76.8-second Remotion film: 1920×1080, 30 fps, 32 bars at 100 BPM.
+A 103.2-second Remotion film: 1920×1080, 30 fps, 43 bars at 100 BPM.
 One beat is exactly 18 frames, so every cut and reveal sits on the same grid
 the soundtrack is generated from.
 
 ## Story
 
-Seven scenes, weighted towards what people come back for:
+Nine scenes, weighted towards what people come back for:
 
 | Starts | Bars | Scene              | What happens                                                                                                     |
 | ------ | ---- | ------------------ | ---------------------------------------------------------------------------------------------------------------- |
@@ -15,8 +15,10 @@ Seven scenes, weighted towards what people come back for:
 | 0:14.4 | 7    | 站到站             | `xz` and `ljz` are typed, the route draws on the map while the meter climbs tier by tier, then the network facts |
 | 0:31.2 | 8    | 月度通勤 + 组合价  | The cursor drags the rides slider 22 → 44 → 52, the cheapest plan changes live, then pass + single rides add up  |
 | 0:50.4 | 3    | 按乘距             | The cursor drags the trip length 3 → 26 km along the old and the new fare ladder                                 |
-| 0:57.6 | 3    | 随身用             | Phone layout, one tap wipes the whole frame to the dark theme, share link, open source                           |
-| 1:04.8 | 5    | Close              | Call to action, address and a scannable QR code                                                                  |
+| 0:57.6 | 3    | 城市对比           | Select the 30 km preset and hide the old Shanghai curve; compare single fares on the real page                    |
+| 1:04.8 | 3    | 随身用             | Phone layout, one tap wipes the whole frame to the dark theme, share link, open source                           |
+| 1:12.0 | 8    | 桌面离线 · PWA     | Install from the footer, launch online first, wait for offline readiness, query a new route offline, then update without losing the trip |
+| 1:31.2 | 5    | Close              | Call to action, address and a scannable QR code                                                                  |
 
 ## Where the numbers come from
 
@@ -35,6 +37,7 @@ Seven scenes, weighted towards what people come back for:
   screen has a sound on exactly that frame.
 - `src/qr.json` uses the site's `qrcode-generator` package and points to the live site.
 - `public/shots/` holds screenshots of the real page in both themes.
+- `public/shots/demo/` and `src/demo-shots.json` are captured together from the production build. The cursor targets are measured from the clicked controls. City figures use `../src/core/city-fares.ts`, including the Shanghai fare change; these are single fares, not discounted prices.
 
 ## Commands
 
@@ -48,6 +51,7 @@ bun run lint              # ESLint + typecheck
 bun run build             # bundle in out/bundle/
 bun run stills 470 1152   # half-size frames in out/stills/
 bun run render            # replace out/MetroChanIntro.mp4
+bun run check:render      # decode and check frame count, duration and audio alignment against the score
 ```
 
 The commands that consume film data prepare it automatically, including the
@@ -75,11 +79,17 @@ root. Alternatively, serve the **built `dist/`**, not the source tree, at
 `bun run capture out/review-shots` to preview, or `bun run capture` to replace
 `public/shots/`. Capture waits for the official trip map before taking shots.
 
+For the city and PWA scenes, run `bun run capture:features` after building the site. This uses Node 24+, the root Playwright dependency and a local Chrome installation (`CHROME_CHANNEL` or `CHROME_EXECUTABLE` can select another Chromium). It starts and closes its own loopback server and isolated browser; it does not install an app on your computer. It clicks the actual city preset and legend, captures the site's iPhone install help, waits for the service worker, disconnects the browser, reloads and queries a different official station pair. It then reconnects, stages a second build with the project's rollout fixture, accepts the real update dialog and checks the restored stations and monthly rides. The Safari system menu and home screen **are illustrations**, identified as such on screen; the site, status, results and update dialog are captures.
+
 ## Soundtrack
 
 `scripts/make_music.ts` synthesises the whole track sample by sample, with no
 samples or external audio: drums, bass, electric piano, a mallet arpeggio and
-lead, plus the interface sounds. It masters to −14 LUFS with a true-peak
+lead, plus the interface sounds. After the 按乘距 break one groove runs without
+gaps from 城市对比 to the close, held together by a quiet pad; during the
+install demo the bass walks down a step per bar and lands on F for the call to
+action. The dark theme and going offline close a low-pass filter over the
+music instead of stopping the beat. It masters to −14 LUFS with a true-peak
 limiter at −2 dBTP, prints a report (loudness, peak, stem balance, level and
 gain reduction per bar, frames of the picture-locked sounds) and writes
 `public/metrochan-beat.mp3`. The intermediate WAV is ignored by Git.
@@ -91,6 +101,6 @@ gain reduction per bar, frames of the picture-locked sounds) and writes
 - `src/timeline.ts`, `src/motion.ts` — timing shared by picture and sound
 - `src/data.ts`, `src/theme.ts` — data, fare rules, colours and fonts
 - `src/scenes/` — `Hook`, `Title`, `StationToStation`, `Monthly`, `Distance`,
-  `Anywhere`, `Cta`
+  `Cities`, `Anywhere`, `Pwa`, `Cta`
 - `src/components/` — logo, cursor, network map, top bar, shared pieces
 - `scripts/` — data preparation, music, stills, capture, QR and OG exports

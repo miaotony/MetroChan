@@ -9,8 +9,6 @@ export const FPS = 30;
 export const BPM = 100;
 export const BEAT = 18;
 export const BAR = BEAT * 4;
-export const TOTAL_BARS = 32;
-export const DURATION = TOTAL_BARS * BAR;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
@@ -34,9 +32,14 @@ export const SCENES = {
   s2s: scene(6, 7),
   monthly: scene(13, 8),
   distance: scene(21, 3),
-  anywhere: scene(24, 3),
-  cta: scene(27, 5),
+  cities: scene(24, 3),
+  anywhere: scene(27, 3),
+  pwa: scene(30, 8),
+  cta: scene(38, 5),
 } as const;
+
+export const TOTAL_BARS = SCENES.cta.fromBar + SCENES.cta.bars;
+export const DURATION = TOTAL_BARS * BAR;
 
 /** Local frames inside the hook. */
 export const HOOK = {
@@ -100,12 +103,27 @@ export const DISTANCE = {
 
 export const KM = { start: 3, end: 26 } as const;
 
+export const CITIES = { preset: at(1, 0), legend: at(2, 0) } as const;
+
 export const ANYWHERE = {
   phone: at(0, 1),
   press: at(1, 0),
   share: at(1, 2),
   copied: at(1, 3),
   open: at(2, 0),
+} as const;
+
+export const PWA = {
+  install: at(0, 2),
+  menu: at(1, 0),
+  addHome: at(1, 2),
+  confirm: at(2, 0),
+  launch: at(2, 3),
+  ready: at(3, 1),
+  offline: at(4, 0),
+  query: at(4, 3),
+  update: at(6, 0),
+  apply: at(7, 0),
 } as const;
 
 export const CTA = {

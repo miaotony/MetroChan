@@ -19,6 +19,7 @@ import {
   ANYWHERE,
   BEAT,
   BPM,
+  CITIES,
   CTA,
   DISTANCE,
   DURATION,
@@ -26,6 +27,7 @@ import {
   HOOK,
   KM,
   MONTHLY,
+  PWA,
   RIDES,
   S2S,
   SCENES,
@@ -504,19 +506,28 @@ const CHORDS = {
   CE: { bass: 40, notes: [55, 60, 64, 67] },
   Csus: { bass: 36, notes: [58, 60, 65, 67] },
   Am7: { bass: 33, notes: [57, 60, 64, 67] },
+  AmC: { bass: 36, notes: [57, 60, 64, 67] },
   F: { bass: 41, notes: [53, 57, 60, 67] },
+  FA: { bass: 33, notes: [53, 57, 60, 65] },
+  Gm7: { bass: 31, notes: [55, 58, 62, 65] },
 } as const;
 
 type ChordName = keyof typeof CHORDS;
 
-/** One entry per bar; two names split the bar in half. */
+/**
+ * One entry per bar; two names split the bar in half.
+ * The install demo walks the bass down a step per bar (F E D C B♭ A G C),
+ * so the longest scene keeps moving and lands on F for the close.
+ */
 const HARMONY: ChordName[][] = [
   ...[["Dm9"], ["Dm9"], ["Bb"], ["Csus"]],
   ...[["F"], ["Bb", "C"]],
   ...[["Bb"], ["C"], ["Am7"], ["Dm7"], ["Bb"], ["C"], ["Dm7", "CE"]],
   ...[["F"], ["CE"], ["Dm7"], ["Bb"], ["C"], ["Dm7"], ["Bb", "C"], ["F"]],
   ...[["Dm7"], ["Bb"], ["C"]],
+  ...[["F"], ["Am7"], ["Bb", "C"]],
   ...[["Bb"], ["Dm9"], ["Csus"]],
+  ...[["F"], ["CE"], ["Dm7"], ["AmC"], ["Bb"], ["FA"], ["Gm7"], ["Csus", "C"]],
   ...[["F"], ["Bb"], ["C"], ["F"], ["F"]],
 ] as ChordName[][];
 
@@ -524,9 +535,9 @@ type Groove =
   | "pulse"
   | "half"
   | "light"
+  | "groove"
   | "full"
   | "break"
-  | "dark"
   | "build"
   | "final"
   | "rest";
@@ -534,7 +545,6 @@ type Groove =
 const repeat = (groove: Groove, bars: number): Groove[] =>
   Array.from({ length: bars }, () => groove);
 
-/** Follows the scenes: hook, title, 站到站, 月度通勤, 按乘距, 随身用, close. */
 const GROOVES: Groove[] = [
   ...repeat("pulse", SCENES.hook.bars),
   ...repeat("half", SCENES.title.bars),
@@ -542,7 +552,10 @@ const GROOVES: Groove[] = [
   ...repeat("full", SCENES.s2s.bars - 4),
   ...repeat("full", SCENES.monthly.bars),
   ...repeat("break", SCENES.distance.bars),
-  ...["light", "dark", "build"],
+  ...repeat("light", SCENES.cities.bars),
+  ...repeat("groove", SCENES.anywhere.bars),
+  ...repeat("groove", SCENES.pwa.bars - 2),
+  ...["full", "build"],
   ...repeat("full", 3),
   ...["final", "rest"],
 ] as Groove[];
@@ -551,13 +564,26 @@ if (HARMONY.length !== TOTAL_BARS || GROOVES.length !== TOTAL_BARS) {
   throw new Error("the score no longer has one entry per bar");
 }
 
-const FILLS = [3, 5, 9, 12, 17, 23];
+const FILLS = [
+  3,
+  5,
+  9,
+  12,
+  17,
+  SCENES.distance.fromBar - 1,
+  SCENES.cities.fromBar - 1,
+  SCENES.anywhere.fromBar - 1,
+  SCENES.pwa.fromBar - 1,
+];
 const CRASHES: Record<number, number> = {
-  4: 0.1,
+  4: 0.08,
   10: 0.085,
   18: 0.075,
-  27: 0.11,
-  30: 0.09,
+  [SCENES.cities.fromBar]: 0.045,
+  [SCENES.pwa.fromBar]: 0.06,
+  [SCENES.pwa.fromBar + 6]: 0.05,
+  [SCENES.cta.fromBar]: 0.07,
+  [SCENES.cta.fromBar + 3]: 0.055,
 };
 
 const chordAt = (bar: number, step: number) => {
@@ -596,6 +622,17 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
       if (onBeat) kick(time, 0.85);
       if (backbeat) clap(time, 0.27);
       if (offBeat) hat(time, 0.1);
+    } else if (groove === "groove") {
+      if (onBeat) kick(time, 0.87);
+      if (backbeat) clap(time, 0.28);
+      if (offBeat) hat(time, 0.105);
+      else if (step % 2 === 1) {
+        shaker(
+          time,
+          step % 4 === 3 ? 0.04 : 0.026,
+          step % 4 === 1 ? -0.5 : 0.5,
+        );
+      }
     } else if (groove === "full") {
       if (onBeat) kick(time, 0.92);
       if (backbeat) {
@@ -609,8 +646,6 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
       if (step === 0 || step === 6 || step === 10) kick(time, 0.85);
       if (backbeat) clap(time, 0.24);
       if (step % 2 === 0) hat(time, offBeat ? 0.08 : 0.04);
-    } else if (groove === "dark") {
-      if (step === 0 || step === 8) kick(time, 0.8, true);
     } else if (groove === "build") {
       const swell = (at: number) => mix(0.05, 0.28, (at / 15) ** 1.6);
       if (onBeat) kick(time, 0.85);
@@ -628,7 +663,7 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
           [0, 7, 0],
           [8, 7, 0],
         ]
-      : groove === "light" || groove === "full"
+      : groove === "light" || groove === "groove" || groove === "full"
         ? [
             [0, 3, 0],
             [3, 3, 0],
@@ -659,8 +694,6 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
   }
   if (groove === "pulse")
     bass(grid(bar), chordAt(bar, 0).bass, BAR_S, 0.24, 0.3);
-  if (groove === "dark")
-    bass(grid(bar), chordAt(bar, 0).bass, BAR_S, 0.36, 0.05);
   if (groove === "final") {
     bass(grid(bar), chordAt(bar, 0).bass, BAR_S * 1.8, 0.4);
   }
@@ -672,7 +705,7 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
           [0, 7, 1],
           [8, 7, 0.9],
         ]
-      : groove === "light" || groove === "full"
+      : groove === "light" || groove === "groove" || groove === "full"
         ? [
             [0, 5, 1],
             [6, 3, 0.7],
@@ -680,7 +713,7 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
           ]
         : groove === "final"
           ? [[0, 28, 0.9]]
-          : groove === "break" || groove === "dark" || groove === "build"
+          : groove === "break" || groove === "build"
             ? [[0, 15, 0.9]]
             : [];
   for (const [step, length, level] of comp) {
@@ -694,8 +727,29 @@ for (let bar = 0; bar < TOTAL_BARS; bar++) {
 pad(grid(0), [...CHORDS.Dm9.notes], BAR_S * 2, 0.028);
 pad(grid(2), [...CHORDS.Bb.notes], BAR_S, 0.028, 0.5);
 pad(grid(3), [...CHORDS.Csus.notes], BAR_S - 0.2, 0.028, 0.5, 0.3);
-pad(grid(25), [...CHORDS.Dm9.notes], BAR_S, 0.02, 0.3, 0.6);
-pad(grid(30), [...CHORDS.F.notes, 72], BAR_S * 1.4, 0.022, 0.08, 1.4);
+
+/* from 按乘距 on, a quiet pad follows the chords and ties the scenes together */
+for (let bar = SCENES.distance.fromBar; bar < SCENES.cta.fromBar; bar++) {
+  HARMONY[bar].forEach((name, half, names) => {
+    const first = bar === SCENES.distance.fromBar && half === 0;
+    pad(
+      grid(bar, half * 8),
+      [...CHORDS[name].notes],
+      BAR_S / names.length,
+      0.014,
+      first ? 1.6 : 0.35,
+      0.6,
+    );
+  });
+}
+pad(
+  grid(SCENES.cta.fromBar + 3),
+  [...CHORDS.F.notes, 72],
+  BAR_S * 1.4,
+  0.022,
+  0.08,
+  1.4,
+);
 
 /* ---------- arpeggio and lead ---------- */
 
@@ -726,14 +780,16 @@ const arpeggio = (
   });
 };
 
-for (let bar = 8; bar <= 29; bar++) {
+for (let bar = 8; bar < SCENES.cta.fromBar + 3; bar++) {
   if (bar <= 9)
     arpeggio(bar, false, (p) => mix(0.025, 0.07, (bar - 8 + p) / 2));
   else if (bar <= 12) arpeggio(bar, false, () => 0.07);
   else if (bar <= 20) arpeggio(bar, true, () => 0.046);
-  else if (bar <= 24) arpeggio(bar, false, () => 0.06);
-  else if (bar === 26) arpeggio(bar, true, (p) => mix(0.015, 0.07, p));
-  else if (bar >= 27) arpeggio(bar, true, () => 0.055);
+  else if (bar < SCENES.cta.fromBar - 2) arpeggio(bar, false, () => 0.05);
+  else if (bar === SCENES.cta.fromBar - 2) arpeggio(bar, true, () => 0.038);
+  else if (bar === SCENES.cta.fromBar - 1)
+    arpeggio(bar, true, (p) => mix(0.015, 0.07, p));
+  else arpeggio(bar, true, () => 0.055);
 }
 
 /** The tune: bar → [step, midi note]. */
@@ -815,16 +871,91 @@ const LEAD: Record<number, [number, number][]> = {
     [10, 69],
     [12, 72],
   ],
-  24: [
+  /* 城市对比 and 随身用: the motif answered, then a pickup into the install */
+  [SCENES.cities.fromBar]: MOTIF,
+  [SCENES.cities.fromBar + 1]: [
+    [0, 72],
+    [2, 76],
+    [4, 79],
+    [7, 76],
+    [10, 74],
+    [12, 72],
+  ],
+  [SCENES.cities.fromBar + 2]: [
     [0, 74],
     [2, 77],
     [4, 74],
-    [7, 72],
-    [10, 70],
+    [8, 72],
+    [10, 76],
+    [12, 79],
+  ],
+  [SCENES.anywhere.fromBar]: [
+    [0, 77],
+    [2, 74],
+    [4, 77],
+    [7, 79],
+    [10, 77],
     [12, 74],
   ],
-  27: MOTIF,
-  28: [
+  [SCENES.anywhere.fromBar + 1]: [
+    [0, 76],
+    [3, 77],
+    [6, 74],
+  ],
+  [SCENES.anywhere.fromBar + 2]: [
+    [0, 72],
+    [4, 77],
+    [8, 79],
+    [12, 77],
+  ],
+  /* PWA: a slow line over the falling bass, one phrase per bar */
+  [SCENES.pwa.fromBar]: [
+    [0, 81],
+    [6, 79],
+    [8, 77],
+    [12, 79],
+  ],
+  [SCENES.pwa.fromBar + 1]: [
+    [0, 79],
+    [6, 76],
+    [8, 72],
+    [12, 74],
+  ],
+  [SCENES.pwa.fromBar + 2]: [
+    [0, 77],
+    [6, 74],
+    [8, 69],
+    [12, 72],
+  ],
+  [SCENES.pwa.fromBar + 3]: [
+    [0, 76],
+    [6, 72],
+    [8, 69],
+    [12, 67],
+  ],
+  [SCENES.pwa.fromBar + 4]: [
+    [0, 74],
+    [6, 70],
+  ],
+  [SCENES.pwa.fromBar + 5]: [
+    [0, 72],
+    [6, 69],
+    [8, 72],
+    [12, 77],
+  ],
+  [SCENES.pwa.fromBar + 6]: [
+    [2, 74],
+    [6, 70],
+    [8, 74],
+    [12, 77],
+  ],
+  [SCENES.pwa.fromBar + 7]: [
+    [8, 76],
+    [10, 79],
+    [12, 84],
+  ],
+  [SCENES.cta.fromBar]: MOTIF,
+  [SCENES.cta.fromBar + 1]: [
     [0, 74],
     [2, 72],
     [4, 70],
@@ -832,7 +963,7 @@ const LEAD: Record<number, [number, number][]> = {
     [10, 77],
     [12, 74],
   ],
-  29: [
+  [SCENES.cta.fromBar + 2]: [
     [0, 72],
     [2, 76],
     [4, 79],
@@ -849,8 +980,10 @@ for (const [bar, notes] of Object.entries(LEAD)) {
   const index = Number(bar);
   const quiet = index < SCENES.title.fromBar;
   const doubled = index >= SCENES.cta.fromBar;
+  const behind = index >= SCENES.cities.fromBar && !doubled;
   for (const [step, midi] of notes) {
-    sing(grid(index, step), midi, quiet ? 0.11 : 0.2, quiet ? 3.5 : 5);
+    const gain = quiet ? 0.11 : behind ? 0.16 : 0.2;
+    sing(grid(index, step), midi, gain, quiet ? 3.5 : behind ? 4 : 5);
     if (doubled) sing(grid(index, step), midi + 12, 0.085);
   }
 }
@@ -900,7 +1033,7 @@ clap(cue("hook", HOOK.newFare), 0.26);
 whoosh(grid(SCENES.title.fromBar), 1.8, 0.2, [400, 8000], [0, 0], 0.97);
 
 /* title */
-impact(cue("title", TITLE.logo), 0.5);
+impact(cue("title", TITLE.logo), 0.42);
 [77, 79, 81, 84, 86, 89].forEach((midi, i) =>
   mallet(fx.dry, fx.send, cue("title", TITLE.name + i * 2.4), midi, {
     gain: 0.05,
@@ -964,7 +1097,13 @@ changes(countStart, countStart + 40, (frame) =>
 );
 
 /* scene hand-overs slide to the left */
-for (const scene of ["monthly", "distance", "anywhere"] as const) {
+for (const scene of [
+  "monthly",
+  "distance",
+  "cities",
+  "anywhere",
+  "pwa",
+] as const) {
   whoosh(cue(scene, 0), 0.55, 0.13, [500, 4000], [0.7, -0.7]);
 }
 
@@ -1085,6 +1224,31 @@ chime(cue("distance", DISTANCE.verdict), [76, 79, 84], 0.14);
   pop(cue("distance", DISTANCE.verdict + (i * BEAT) / 2), midi, 0.08, -0.4),
 );
 
+report["city actions"] = Object.values(CITIES);
+click(cue("cities", CITIES.preset), 0.15, 0.35);
+ding(cue("cities", CITIES.preset), 76, 0.12, -0.25);
+click(cue("cities", CITIES.legend), 0.14, 0.35);
+pop(cue("cities", CITIES.legend), 70, 0.1, -0.25);
+
+report["PWA actions"] = Object.values(PWA);
+for (const frame of [
+  PWA.install,
+  PWA.addHome,
+  PWA.confirm,
+  PWA.launch,
+  PWA.query,
+  PWA.apply,
+]) {
+  click(cue("pwa", frame), 0.14, 0.35);
+}
+whoosh(cue("pwa", PWA.menu), 0.35, 0.065, [500, 2600], [0.2, 0.5]);
+pop(cue("pwa", PWA.confirm), 65, 0.12, 0.4);
+chime(cue("pwa", PWA.ready), [67, 72], 0.13, 0.06);
+powerDown(cue("pwa", PWA.offline), 0.12);
+ding(cue("pwa", PWA.query), 74, 0.12, 0.2);
+chime(cue("pwa", PWA.update), [67, 72], 0.11, 0.06);
+chime(cue("pwa", PWA.apply), [67, 72, 77], 0.13, 0.06);
+
 /* 随身用: the phone arrives, one tap turns the lights off */
 whoosh(
   cue("anywhere", ANYWHERE.phone - 2),
@@ -1126,10 +1290,10 @@ whoosh(
   [1500, 4000],
   [0.6, 0.6],
 );
-whoosh(grid(SCENES.cta.fromBar), 2.3, 0.26, [300, 9000], [0, 0], 0.975);
+whoosh(grid(SCENES.cta.fromBar), 2.3, 0.22, [300, 9000], [0, 0], 0.975);
 
 /* close */
-impact(cue("cta", CTA.hit), 0.55);
+impact(cue("cta", CTA.hit), 0.36);
 whoosh(cue("cta", CTA.hit) + 0.25, 0.9, 0.1, [4000, 600], [0, 0], 0.25);
 tick(cue("cta", CTA.hit + BEAT + 6), 0.035, 3200);
 whoosh(cue("cta", CTA.line + 1), 0.55, 0.1, [800, 4500], [0, -0.7]);
@@ -1145,7 +1309,7 @@ tick(cue("cta", CTA.qr + 26), 0.07, 2800, 0.5);
 [72, 76, 79].forEach((midi, i) =>
   pop(cue("cta", CTA.chips + (i * BEAT) / 2), midi, 0.09, mix(-0.6, 0, i / 2)),
 );
-impact(cue("cta", CTA.final), 0.3);
+impact(cue("cta", CTA.final), 0.18);
 chime(cue("cta", CTA.final), [65, 69, 72, 77, 81, 84], 0.13, 0.03);
 tick(cue("cta", CTA.final + BEAT), 0.035, 3200);
 tick(cue("cta", CTA.final + BEAT * 5), 0.03, 3200);
@@ -1234,17 +1398,26 @@ const reverb = (send: Bus, level: number) => {
   return out;
 };
 
-/** Low-pass that closes when the theme goes dark and opens again by `to`. */
-const darken = (target: Bus, from: number, hold: number, to: number) => {
+/**
+ * Low-pass that closes at `from`, stays down until `hold` and is fully open
+ * again by `to`. The groove keeps playing underneath, only the light changes.
+ */
+const darken = (
+  target: Bus,
+  from: number,
+  hold: number,
+  to: number,
+  floor: number,
+) => {
   const first = Math.round((from - 0.02) * SR);
   const last = Math.round((to + 0.02) * SR);
   const filters = [new Svf(), new Svf()];
   for (let n = first; n < last && n < LENGTH; n++) {
     const t = n / SR;
     const closed =
-      clamp01((t - from) / 0.28) *
+      clamp01((t - from) / 0.25) *
       (1 - clamp01((t - hold) / (to - hold)) ** 1.5);
-    const cutoff = 18000 * (650 / 18000) ** closed;
+    const cutoff = 18000 * (floor / 18000) ** closed;
     const blend = clamp01(
       Math.min((n - first) / (0.02 * SR), (last - n) / (0.02 * SR)),
     );
@@ -1277,8 +1450,21 @@ addInto(echoes, music.lead);
 addInto(song, pingPong(echoes, STEP_S * 3, 0.36), 0.32);
 const musicRoom = reverb(music.send, REVERB_RETURN.music);
 addInto(song, musicRoom);
-const darkBar = SCENES.anywhere.fromBar + 1;
-darken(song, grid(darkBar), grid(darkBar + 1), grid(SCENES.cta.fromBar));
+/* the theme switch dims the music, going offline muffles it until the query answers */
+darken(
+  song,
+  cue("anywhere", ANYWHERE.press),
+  cue("anywhere", ANYWHERE.press + BEAT * 2),
+  grid(SCENES.pwa.fromBar),
+  1100,
+);
+darken(
+  song,
+  cue("pwa", PWA.offline),
+  cue("pwa", PWA.query),
+  cue("pwa", PWA.query + BEAT * 2),
+  700,
+);
 addInto(song, fx.dry);
 addInto(song, reverb(fx.send, REVERB_RETURN.fx));
 
