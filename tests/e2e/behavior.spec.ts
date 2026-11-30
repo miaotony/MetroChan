@@ -93,6 +93,20 @@ test('sharing includes optional station and ride parameters and restores the tri
   await expect(best.getByRole('cell', { name: '最低', exact: true })).toBeVisible();
 });
 
+test('heavy long-distance commutes can renew a second ride pass, and the change tab explains pass rules', async ({ page }) => {
+  await page.goto('./?km=45#dist');
+  await page.locator('#rides').fill('100');
+  const renewal = page.locator('#costTable').getByRole('row', { name: /计次票 60 \+ 45 次/ });
+  await expect(renewal.getByRole('cell', { name: '2 张 480 元', exact: true })).toBeVisible();
+  await expect(renewal.getByRole('cell', { name: '最低', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '改版详情', exact: true }).click();
+  const guide = page.getByRole('region', { name: '计次票怎么用' });
+  await expect(guide).toContainText('手动激活');
+  await expect(guide).toContainText('可用到 12 月 31 日运营结束');
+  await expect(guide.getByRole('link', { name: /新票价及优惠实施/ })).toHaveAttribute('href', 'https://mp.weixin.qq.com/s/R74Ur0ZffiTYvejlANMhKQ');
+});
+
 test('monthly ride controls fill the row above the discount on both tabs', async ({ page }) => {
   await page.goto('./');
   for (const width of [1440, 390]) {

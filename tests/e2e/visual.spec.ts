@@ -53,7 +53,7 @@ async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, 
 
     const options = {
       fullPage: true, scale: 'css', animations: 'disabled', caret: 'hide',
-      style: `.foot a[download="MetroChan-offline.html"], #installApp { display: none !important; }\n${referenceStyle}`,
+      style: `.foot a[download="MetroChan-offline.html"], #installApp, #passGuide { display: none !important; }\n${referenceStyle}`,
     } as const;
     let previous = await page.screenshot(options);
     await expect.poll(async () => {
