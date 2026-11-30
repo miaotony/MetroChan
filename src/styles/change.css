@@ -20,4 +20,10 @@ table.cmp td:first-child{font-weight:700}
 .chg-col ul{list-style:none;padding:0;margin:0}
 .chg-col li{font-size:13.5px;line-height:1.75;padding-left:14px;position:relative;color:var(--ink)}
 .chg-col li:before{content:'';position:absolute;left:0;top:10px;width:5px;height:5px;border-radius:50%;background:#c9c4bb}
-@media(max-width:720px){ .chg-cols{grid-template-columns:1fr} table.cmp{font-size:13px} table.cmp th,table.cmp td{padding:9px 10px} }
+.pass-guide{margin:26px 0 30px}
+.pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.pg-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 17px}
+.pg-h{font-size:14px;font-weight:700;color:var(--ink)}
+.pg-item p{font-size:13px;line-height:1.7;color:var(--muted);margin:6px 0 0}
+.pg-item b{color:var(--ink)}
+@media(max-width:720px){ .chg-cols{grid-template-columns:1fr} .pg-grid{grid-template-columns:1fr} table.cmp{font-size:13px} table.cmp th,table.cmp td{padding:9px 10px} }

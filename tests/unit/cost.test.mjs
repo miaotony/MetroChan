@@ -46,6 +46,29 @@ test('all four passes include their last ride and charge the full new fare for e
   }
 });
 
+test('a renewed second pass is listed only when it beats every single-pass plan', () => {
+  const longTrip = calculateCosts(45, 100, true, adopted);
+  assert.equal(longTrip.rows.filter(row => row.kind === 'pass').reduce((min, row) => Math.min(min, row.cost), Infinity), 490);
+  assert.deepEqual(longTrip.best.kind, 'renew');
+  assert.deepEqual([longTrip.best.passes.map(pass => pass.rides), longTrip.best.extraRides, longTrip.best.cost], [[60, 45], 0, 480]);
+
+  const fullMonth = calculateCosts(25.841, 120, true, adopted).best;
+  assert.deepEqual([fullMonth.kind, fullMonth.passes.map(pass => pass.rides), fullMonth.cost], ['renew', [60, 60], 540]);
+
+  assert.equal(calculateCosts(25.841, 52, true, adopted).rows.some(row => row.kind === 'renew'), false);
+  assert.equal(calculateCosts(45, 90, true, adopted).rows.some(row => row.kind === 'renew'), false);
+});
+
+test('the renewed-pass row shows both passes and a renewal badge', context => {
+  const original = getHearing();
+  context.after(() => setHearing(original));
+  setHearing(false);
+  const container = { innerHTML: '' };
+  renderCostTable(container, 45, 100, true);
+  assert.match(container.innerHTML,
+    /<tr class="best"><td>计次票 60 \+ 45 次<span class="badge">最低<\/span><span class="badge combo">续购<\/span><\/td><td>2 张 480 元<\/td><td class="cst">¥ 480\.0<\/td><td>¥ 4\.8<\/td><td>最低<\/td><\/tr><\/tbody>/);
+});
+
 test('the 52-ride cost table preserves the original labels, badges, rounding and row order', context => {
   const original = getHearing();
   context.after(() => setHearing(original));
