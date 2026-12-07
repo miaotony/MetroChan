@@ -6,6 +6,8 @@
 
 🚇 **在线访问：<https://metrochan.miaotony.xyz/>**
 
+📝 **博客介绍：[瞎折腾 | 上海地铁怎么坐更划算？MetroChan 帮你算](https://miaotony.xyz/2026/12/03/Projects_MetroChan/)**
+
 https://github.com/user-attachments/assets/2deefe16-7102-4da4-ae31-a485d2d74d59
 
 ## 功能
