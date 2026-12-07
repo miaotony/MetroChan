@@ -39,16 +39,16 @@ function cheapestRenewal(rides: number, extraFare: number): Extract<CostRow, { k
   return best;
 }
 
-export function calculateCosts(km: number, rides: number, useDisc: boolean, schemes: readonly FareScheme[]): CostComparison {
+export function calculateCosts(km: number, rides: number, useDisc: boolean, schemes: readonly FareScheme[], officialFare?: number): CostComparison {
   const rows: CostRow[] = schemes.map(scheme => {
-    const unitFare = scheme.fn(km);
+    const unitFare = officialFare !== undefined && scheme.key === 'final' ? officialFare : scheme.fn(km);
     const subtotal = unitFare * rides;
     const threshold = DISCOUNT_THRESHOLDS[scheme.key];
     const cost = useDisc && subtotal > threshold ? threshold + (subtotal - threshold) * 0.9 : subtotal;
     return { kind: 'single', scheme, unitFare, cost };
   });
 
-  const extraFare = fareFinal(km);
+  const extraFare = officialFare ?? fareFinal(km);
   let cheapestPass = Infinity;
   for (const pass of PASSES) {
     const extraRides = rides > pass.rides ? rides - pass.rides : 0;

@@ -59,6 +59,47 @@ test('a renewed second pass is listed only when it beats every single-pass plan'
   assert.equal(calculateCosts(45, 90, true, adopted).rows.some(row => row.kind === 'renew'), false);
 });
 
+test('an official station-pair fare replaces the distance estimate for the new fare and for rides beyond a pass', () => {
+  const single = (comparison, key) => comparison.rows.find(row => row.kind === 'single' && row.scheme.key === key);
+  const pass = (comparison, capacity) => comparison.rows.find(row => row.kind === 'pass' && row.pass.rides === capacity);
+
+  const estimated = calculateCosts(12.17, 44, true, FARES);
+  assert.deepEqual([single(estimated, 'final').unitFare, single(estimated, 'final').cost, pass(estimated, 35).cost], [6, 246.6, 244]);
+  assert.deepEqual([estimated.best.kind, estimated.best.cost], ['pass', 210]);
+
+  const measured = calculateCosts(12.17, 44, true, FARES, 5);
+  assert.deepEqual([single(measured, 'final').unitFare, single(measured, 'final').cost, pass(measured, 35).cost], [5, 207, 235]);
+  assert.equal(measured.best, single(measured, 'final'));
+  for (const key of ['cur', 'p1', 'p2']) assert.deepEqual(single(measured, key), single(estimated, key), key);
+
+  const underestimated = calculateCosts(29.87, 52, true, adopted);
+  assert.deepEqual([underestimated.best.pass.rides, underestimated.best.cost], [45, 266]);
+  const corrected = calculateCosts(29.87, 52, true, adopted, 9);
+  assert.deepEqual([pass(corrected, 45).cost, corrected.best.pass.rides, corrected.best.cost], [273, 60, 270]);
+
+  assert.equal(calculateCosts(16.24, 125, true, adopted).best.cost, 575);
+  const renewed = calculateCosts(16.24, 125, true, adopted, 6).best;
+  assert.deepEqual([renewed.kind, renewed.passes.map(item => item.rides), renewed.extraRides, renewed.cost], ['renew', [60, 60], 5, 570]);
+});
+
+test('the station-pair cost table prices the new single fare and pass top-ups at the official fare', context => {
+  const original = getHearing();
+  context.after(() => setHearing(original));
+  setHearing(false);
+  const container = { innerHTML: '' };
+  renderCostTable(container, 12.17, 44, true, 5);
+  assert.equal(container.innerHTML, [
+    '<table class="cost"><thead><tr><th>方案</th><th>单价</th><th>月成本</th><th>均次</th><th>对比最低</th></tr></thead><tbody>',
+    '<tr><td>老方案（2005 版）（单程）<span class="badge est">推算</span></td><td>4 元/次</td><td class="cst">¥ 165.4</td><td>¥ 3.8</td><td>不参与评比</td></tr>',
+    '<tr class="best"><td>新方案（2026-12）（单程）<span class="badge">最低</span></td><td>5 元/次</td><td class="cst">¥ 207.0</td><td>¥ 4.7</td><td>最低</td></tr>',
+    '<tr><td>计次票 35 次<span class="badge combo">组合</span></td><td>190 元 + 9 次单程</td><td class="cst">¥ 235.0</td><td>¥ 5.3</td><td>+¥ 28.0</td></tr>',
+    '<tr><td>计次票 45 次</td><td>210 元/30天</td><td class="cst">¥ 210.0</td><td>¥ 4.8</td><td>+¥ 3.0</td></tr>',
+    '<tr><td>计次票 60 次</td><td>270 元/30天</td><td class="cst">¥ 270.0</td><td>¥ 6.1</td><td>+¥ 63.0</td></tr>',
+    '<tr><td>计次票 90 次</td><td>390 元/30天</td><td class="cst">¥ 390.0</td><td>¥ 8.9</td><td>+¥ 183.0</td></tr>',
+    '</tbody></table>',
+  ].join(''));
+});
+
 test('the renewed-pass row shows both passes and a renewal badge', context => {
   const original = getHearing();
   context.after(() => setHearing(original));
