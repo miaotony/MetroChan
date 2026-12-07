@@ -52,6 +52,8 @@ for (const [kind, route] of Object.entries(routeCases)) {
       await expect(result.locator('.final .price')).toHaveText(`${route.newFare}元`);
     }
     await expect(result.locator('.plan-btn')).toHaveText(route.plans.flatMap(plan => plan.button ? [plan.button] : []));
+    const monthly = page.locator('#costTableS2s').getByRole('row', { name: /新方案/ });
+    await expect(monthly.getByRole('cell', { name: `${route.newFare} 元/次`, exact: true })).toBeVisible();
   });
 }
 

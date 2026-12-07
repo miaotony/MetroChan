@@ -1,8 +1,8 @@
 import { calculateCosts } from '../core/cost.ts';
 import { activeFares } from '../core/fares.ts';
 
-export function renderCostTable(container: Element, km: number, rides: number, useDisc: boolean): void {
-  const { rows, best } = calculateCosts(km, rides, useDisc, activeFares());
+export function renderCostTable(container: Element, km: number, rides: number, useDisc: boolean, officialFare?: number): void {
+  const { rows, best } = calculateCosts(km, rides, useDisc, activeFares(), officialFare);
   const body = rows.map(row => {
     const isBest = row === best;
     const estimated = row.kind === 'single' && row.scheme.key === 'cur';

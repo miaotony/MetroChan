@@ -17,12 +17,12 @@ export function initStations() {
   const discount = byId<HTMLInputElement>('discountS2s');
   const costTable = byId('costTableS2s');
   const result = byId('routeResult');
-  let lastKm: number | null = null;
+  let lastTrip: { km: number; officialFare?: number } | null = null;
   let requestId = 0;
 
   function renderCost() {
-    if (lastKm === null) costTable.replaceChildren();
-    else renderCostTable(costTable, lastKm, Math.max(1, Number.parseInt(rides.value, 10) || 1), discount.checked);
+    if (lastTrip === null) costTable.replaceChildren();
+    else renderCostTable(costTable, lastTrip.km, Math.max(1, Number.parseInt(rides.value, 10) || 1), discount.checked, lastTrip.officialFare);
   }
 
   async function renderRoute() {
@@ -31,12 +31,11 @@ export function initStations() {
     const route = graph[start] && graph[end] && start !== end ? dijkstra(start) : null;
     if (!route || !(end in route.dist)) {
       result.innerHTML = `<div class="no-route">${start === end ? '起点和终点相同。' : '无法计算该站对间的路径。'}</div>`;
-      lastKm = null;
+      lastTrip = null;
       renderCost();
       return;
     }
     const km = route.dist[end] / 1000;
-    lastKm = km;
     const [lookup, geometry] = await Promise.all([officialPair(start, end), loadGeometry()]);
     if (token !== requestId) return;
 
@@ -47,11 +46,13 @@ export function initStations() {
       for (let stop: string | undefined = end; stop; stop = route.prev[stop]) path.push(stop);
       result.innerHTML = estimateResult(path.reverse(), km);
       wireJourney(result);
+      lastTrip = { km };
       renderCost();
       if (!pair?.r.length) maybeShowS2sModal();
       return;
     }
     const { p: fare, lt: lineType } = pair;
+    lastTrip = { km, officialFare: fare };
     function paint(index: number) {
       const option = options[index];
       const parsed = parseOfficialPath(option.desc);
