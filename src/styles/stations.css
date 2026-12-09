@@ -13,8 +13,10 @@
 .suggest .sg-item:hover,.suggest .sg-item.hover{background:var(--red-bg)}
 .suggest .sg-item .py{font-size:11.5px;color:var(--muted);font-family:var(--mono)}
 .suggest .sg-item .ln-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.suggest .sg-item .ln-dot.sub{background:transparent;border:2px solid var(--c,#888889)}
 .suggest .sg-empty{padding:10px 13px;font-size:13px;color:var(--muted)}
 .ep-selects{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
+.ep-selects:has(.pick-btn .pick-chip.sub){grid-template-columns:126px minmax(0,1fr)}
 .ep-selects select{font:inherit;font-size:14px;padding:8px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink)}
 .ep-selects select:first-child{width:108px;flex:none}
 .ep-selects select:last-child{flex:1;min-width:0}

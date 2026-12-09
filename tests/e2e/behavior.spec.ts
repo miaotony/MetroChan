@@ -199,3 +199,76 @@ test('route map identifies the interchange and reveals intermediate stops on dem
   await expect(viewer).toBeHidden();
   await expect(map).toBeVisible();
 });
+
+test('suburban airport line routes hide metro-only comparisons and restore them on pure-metro alternatives', async ({ page }) => {
+  await page.goto('./');
+  await selectStation(page, 'from', '中春路');
+  await selectStation(page, 'to', '景洪路');
+
+  const result = page.locator('#routeResult');
+  const costSection = page.locator('#panel-s2s').getByRole('heading', { name: /月度通勤成本估算/ });
+  const hearingToggle = page.locator('#showHearingS2s');
+
+  await expect(result.locator('.plan-btn')).toHaveText(['快速出行', '普通出行（1 次换乘）']);
+  await expect(result.locator('.fare-big')).toHaveText('7元');
+  await expect(result.locator('.fm-tag')).toHaveText('含市域线');
+  await expect(result.locator('.fm-2')).toHaveText('约 20 分钟 · 无需换乘');
+  await expect(result.locator('.jny-chip')).toHaveText(['市域机场线']);
+  await expect(result.locator('.jny-chip.sub')).toBeVisible();
+  await expect(result.locator('.jny-hops')).toHaveText(['1 站']);
+  await expect(result.locator('.jny-line.sub')).toBeVisible();
+  await expect(result.locator('.route-note')).toContainText('市域线执行独立计价');
+  await expect(result.locator('.card')).toHaveCount(0);
+  await expect(hearingToggle).toBeHidden();
+  await expect(costSection).toBeHidden();
+
+  const fastMap = result.getByRole('img', { name: /高亮 中春路 至 景洪路/ });
+  await expect(fastMap.locator('path.lsub')).toHaveCount(1);
+  await expect(fastMap.locator('path.lrail')).toHaveCount(1);
+  await expect(fastMap.locator('path.mhalo')).toHaveCount(1);
+  await expect(fastMap.locator('path.mcore')).toHaveCount(1);
+
+  await result.getByRole('button', { name: '普通出行（1 次换乘）', exact: true }).click();
+  await expect(result.locator('.fm-1')).toHaveText('官方实测票价');
+  await expect(result.locator('.fm-tag')).toHaveCount(0);
+  await expect(result.locator('.fm-2')).toContainText('约 39 分钟 · 换乘 1 次 · 计价里程约 16.4 公里');
+  await expect(result.locator('.jny-chip')).toHaveText(['9号线', '15号线']);
+  await expect(result.locator('.jny-hops')).toHaveText(['5 站', '6 站']);
+  await expect(result.locator('.card .price')).toHaveText(['5元', '7元']);
+  await expect(hearingToggle).toBeVisible();
+  await expect(costSection).toBeVisible();
+  await expect(page.locator('#costTableS2s').getByRole('row', { name: /新方案/ }).getByRole('cell', { name: '7 元/次', exact: true })).toBeVisible();
+});
+
+test('suburban stations work via deep link, pinyin search and line picker', async ({ page }) => {
+  await page.goto('./?from=%E4%BA%BA%E6%B0%91%E5%B9%BF%E5%9C%BA&to=%E5%BA%B7%E6%A1%A5%E4%B8%9C#s2s');
+  const result = page.locator('#routeResult');
+  const costSection = page.locator('#panel-s2s').getByRole('heading', { name: /月度通勤成本估算/ });
+
+  await expect(page.locator('#toLinePick .pick-btn')).toHaveText('市域机场线');
+  await expect(page.locator('#toLinePick .pick-btn .pick-chip.sub')).toBeVisible();
+  expect(await page.locator('#toLinePick .pick-btn .pick-text').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
+  await expect(page.locator('#toSelPick .pick-btn')).toHaveText('康桥东');
+  await expect(result.locator('.fare-big')).toHaveText('14元');
+  await expect(result.locator('.fm-tag')).toHaveText('城轨 + 市域联程');
+  await expect(result.locator('.route-note')).toContainText('自然月满 90 元后 9 折累计');
+  await expect(result.locator('.jny-chip')).toHaveText(['1号线', '15号线', '市域机场线']);
+  await expect(result.locator('.jny-hops')).toHaveText(['8 站', '4 站', '2 站']);
+  await expect(result.locator('svg path.mhalo')).toHaveCount(3);
+  await expect(result.locator('svg path.mcore')).toHaveCount(1);
+  await expect(costSection).toBeHidden();
+
+  await page.locator('#fromSearch').fill('sln');
+  await page.locator('#fromSuggest').getByText('三林南', { exact: true }).click();
+  await expect(page.locator('#fromLinePick .pick-btn')).toHaveText('市域机场线');
+
+  await page.locator('#toSelPick .pick-btn').click();
+  await page.locator('#toSelPick .pick-item').filter({ hasText: '上海国际旅游度假区' }).click();
+  await expect(result.locator('.fare-big')).toHaveText('9元');
+  await expect(result.locator('.fm-tag')).toHaveText('市域线');
+  await expect(result.locator('.jny-chip')).toHaveText(['市域机场线']);
+  await expect(result.locator('.jny-hops')).toHaveText(['2 站']);
+  const leg = result.getByRole('button', { name: /途经站/ });
+  await leg.click();
+  await expect(leg.locator('.jny-stations')).toHaveText('三林南 · 康桥东 · 上海国际旅游度假区');
+});

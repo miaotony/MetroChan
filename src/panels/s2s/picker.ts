@@ -1,9 +1,28 @@
-import { LINE_COLORS, LINE_ORDER } from '../../data/lines';
+import { lineColor } from '../../core/route';
+import { isSuburbanLine, LINE_ORDER, SUBURBAN_LINES, SUBURBAN_ORDER } from '../../data/lines';
 import { METRO_DATA } from '../../data/network';
 import { byId } from '../../ui/dom';
 
-const LINE_LIST = LINE_ORDER.filter(line => METRO_DATA.lines[line]?.length);
-const stationNames = Object.keys(METRO_DATA.stations);
+const LINE_STATIONS: Record<string, readonly string[]> = { ...METRO_DATA.lines };
+const STATION_LINES: Record<string, string[]> = Object.fromEntries(
+  Object.entries(METRO_DATA.stations).map(([name, lines]) => [name, [...lines]]),
+);
+const STATION_PY: Record<string, readonly string[]> = { ...METRO_DATA.py };
+for (const line of SUBURBAN_ORDER) {
+  const spec = SUBURBAN_LINES[line];
+  if (!spec?.stations.length) continue;
+  LINE_STATIONS[line] = spec.stations;
+  Object.assign(STATION_PY, spec.py);
+  for (const name of spec.stations) {
+    const lines = (STATION_LINES[name] ??= []);
+    if (!lines.includes(line)) lines.push(line);
+  }
+}
+const LINE_LIST = [
+  ...LINE_ORDER.filter(line => METRO_DATA.lines[line]?.length),
+  ...SUBURBAN_ORDER.filter(line => LINE_STATIONS[line]?.length),
+];
+const stationNames = Object.keys(STATION_LINES);
 
 interface PickerItem {
   value: string;
@@ -107,7 +126,7 @@ interface Suggestion {
 function findSuggestions(query: string): Suggestion[] {
   const matches: Suggestion[] = [];
   for (const name of stationNames) {
-    const [pinyin = '', initials = ''] = METRO_DATA.py[name] ?? [];
+    const [pinyin = '', initials = ''] = STATION_PY[name] ?? [];
     let score: number;
     if (name.startsWith(query)) score = 0;
     else if (name.includes(query)) score = 1;
@@ -123,11 +142,22 @@ function findSuggestions(query: string): Suggestion[] {
 }
 
 function lineDot(line: string, className: 'ln-dot' | 'pick-dot1'): string {
-  return `<span class="${className}" style="background:${LINE_COLORS[line] || '#888'}" title="${line}"></span>`;
+  const color = lineColor(line);
+  return isSuburbanLine(line)
+    ? `<span class="${className} sub" style="--c:${color}" title="${line}"></span>`
+    : `<span class="${className}" style="background:${color}" title="${line}"></span>`;
+}
+
+function lineChip(line: string): string {
+  const color = lineColor(line);
+  return isSuburbanLine(line)
+    ? `<span class="pick-chip sub" style="--c:${color}"></span>`
+    : `<span class="pick-chip" style="background:${color}"></span>`;
 }
 
 export interface Endpoint {
   get(): string;
+  getLine(): string;
   set(value: string): void;
   onchange?: () => void;
 }
@@ -136,18 +166,24 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
   const search = byId<HTMLInputElement>(`${prefix}Search`);
   const suggest = byId(`${prefix}Suggest`);
   let line = defLine;
-  const initialStations = METRO_DATA.lines[line] ?? [];
+  const initialStations = LINE_STATIONS[line] ?? [];
   let station = initialStations.includes(defStation) ? defStation : initialStations[0] ?? '';
-  const endpoint: Endpoint = { get: () => station, set: selectStation };
+  const endpoint: Endpoint = { get: () => station, getLine: () => line, set: selectStation };
 
   const linePicker = mkPicker(byId(`${prefix}LinePick`), {
     label: '线路', placeholder: '搜索线路',
     items: query => LINE_LIST.filter(name => name.includes(query)).map(value => ({ value })),
-    glyph: name => `<span class="pick-chip" style="background:${LINE_COLORS[name] || '#888'}"></span>`,
+    glyph: lineChip,
     onPick(name) {
       line = name;
-      const stations = METRO_DATA.lines[line];
-      if (!stations.includes(station)) station = stations[0];
+      const stations = LINE_STATIONS[line] ?? [];
+      if (!stations.includes(station)) {
+        if (isSuburbanLine(line)) {
+          station = (prefix === 'from' ? stations[1] : stations.find(stop => !Object.hasOwn(METRO_DATA.stations, stop))) ?? stations[0];
+        } else {
+          station = stations[0];
+        }
+      }
       stationPicker.set(station);
       stationPicker.rebuild();
       endpoint.onchange?.();
@@ -157,10 +193,10 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
     label: '站点', placeholder: '搜索站名 / 拼音',
     items(query) {
       const term = query.toLowerCase();
-      const pool = term ? stationNames : METRO_DATA.lines[line] ?? [];
+      const pool = term ? stationNames : LINE_STATIONS[line] ?? [];
       const matches: PickerItem[] = [];
       for (const name of pool) {
-        const [pinyin = '', initials = ''] = METRO_DATA.py[name] ?? [];
+        const [pinyin = '', initials = ''] = STATION_PY[name] ?? [];
         if (term && !name.includes(term) && !pinyin.includes(term) && !initials.includes(term)) continue;
         matches.push({ value: name, sub: pinyin });
         if (term && matches.length === 40) break;
@@ -168,7 +204,7 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
       return matches;
     },
     glyph(name) {
-      const lines = [...(METRO_DATA.stations[name] ?? [])];
+      const lines = [...(STATION_LINES[name] ?? [])];
       const current = lines.indexOf(line);
       if (current > 0) { lines.splice(current, 1); lines.unshift(line); }
       if (!lines.length) lines.push(line);
@@ -176,7 +212,7 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
     },
     onPick(name) {
       station = name;
-      const lines = METRO_DATA.stations[name];
+      const lines = STATION_LINES[name] ?? [];
       if (lines.length && !lines.includes(line)) { line = lines[0]; linePicker.set(line); }
       stationPicker.refresh();
       endpoint.onchange?.();
@@ -184,8 +220,8 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
   });
 
   function selectStation(name: string): void {
-    if (!Object.hasOwn(METRO_DATA.stations, name)) return;
-    const lines = METRO_DATA.stations[name];
+    if (!Object.hasOwn(STATION_LINES, name)) return;
+    const lines = STATION_LINES[name];
     if (!lines.includes(line)) line = lines[0];
     station = name;
     linePicker.set(line);
@@ -204,7 +240,7 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
     suggest.classList.toggle('open', !!term);
     if (!term) { suggest.replaceChildren(); return; }
     suggest.innerHTML = suggestions.length ? suggestions.map(({ name, pinyin }, index) => {
-      const dots = METRO_DATA.stations[name].map(line => lineDot(line, 'ln-dot')).join('');
+      const dots = STATION_LINES[name].map(line => lineDot(line, 'ln-dot')).join('');
       return `<div class="sg-item" data-i="${index}">${dots}<span>${name}</span><span class="py">${pinyin}</span></div>`;
     }).join('') : '<div class="sg-empty">没有匹配的车站</div>';
     suggest.querySelectorAll('.sg-item').forEach((row, index) => {

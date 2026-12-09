@@ -178,3 +178,19 @@ test('tabs work offline and a genuinely unindexed pair still shows its estimate'
   await expect(result.locator('.cur .price')).toHaveText(`${pair.oldFare}元`);
   await expect(result.locator('.final .price')).toHaveText(`${pair.newFare}元`);
 });
+
+test('suburban airport line pairs render official fares and hollow double-line highlights offline', async ({ portable: page }) => {
+  await page.locator('#fromSearch').fill('人民广场');
+  await page.locator('#fromSuggest').getByText('人民广场', { exact: true }).click();
+  await page.locator('#toSearch').fill('kqd');
+  await page.locator('#toSuggest').getByText('康桥东', { exact: true }).click();
+
+  const result = page.locator('#routeResult');
+  await expect(result.locator('.fare-big')).toHaveText('14元');
+  await expect(result.locator('.fm-tag')).toHaveText('城轨 + 市域联程');
+  await expect(result.locator('.route-note')).toContainText('市域线执行独立计价');
+  await expect(result.locator('.jny-chip')).toHaveText(['1号线', '15号线', '市域机场线']);
+  await expect(result.locator('svg path.mhalo')).toHaveCount(3);
+  await expect(result.locator('svg path.mcore')).toHaveCount(1);
+  await expect(page.locator('#panel-s2s').getByRole('heading', { name: /月度通勤成本估算/ })).toBeHidden();
+});
