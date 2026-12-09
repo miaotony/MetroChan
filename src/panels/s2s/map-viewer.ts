@@ -1,3 +1,4 @@
+import { SUBURBAN_LINES, SUBURBAN_ORDER } from '../../data/lines';
 import { METRO_DATA } from '../../data/network';
 import type { MapGeometry } from '../../data/official';
 
@@ -41,7 +42,8 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
   const labels: Label[] = [];
 
   for (const [name, point] of Object.entries(coordinates)) {
-    const transfer = (METRO_DATA.stations[name]?.length ?? 0) > 1;
+    const suburbanCount = SUBURBAN_ORDER.filter(line => SUBURBAN_LINES[line].stations.includes(name)).length;
+    const transfer = (METRO_DATA.stations[name]?.length ?? 0) + suburbanCount > 1;
     const circle = document.createElementNS(svgNamespace, 'circle');
     circle.setAttribute('class', 'mstop all' + (transfer ? ' tr' : ''));
     circle.setAttribute('cx', point[0].toFixed(1));

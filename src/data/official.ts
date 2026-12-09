@@ -1,9 +1,67 @@
 import { decodeRouteBlock, ROUTE_BLOCK_SIZE } from './route-pack.ts';
 
+export interface ExtraMapLayer {
+  name: string;
+  kind: 'suburban' | 'railway';
+  paths: string[];
+}
+
+export interface SuburbanMapLine {
+  name: string;
+  kind: 'suburban' | 'railway';
+  color?: string;
+  stations?: string[];
+  py?: Record<string, [string, string]>;
+  seg?: Record<string, string>;
+  base?: string[];
+}
+
+export interface SuburbanMapOverlay {
+  st?: Record<string, [number, number]>;
+  seg?: Record<string, string>;
+  lines: SuburbanMapLine[];
+}
+
 export interface MapGeometry {
   st: Record<string, [number, number]>;
   base: string[];
   seg: Record<string, string>;
+  extra?: ExtraMapLayer[];
+}
+
+function joinContiguousPaths(segments: string[]): string[] {
+  const joined: string[] = [];
+  let lastEnd = '';
+  for (const segment of segments) {
+    if (!segment.startsWith('M')) continue;
+    const points = segment.slice(1).split('L');
+    if (points.length < 2) continue;
+    if (joined.length && points[0] === lastEnd) {
+      joined[joined.length - 1] += 'L' + points.slice(1).join('L');
+    } else {
+      joined.push(segment);
+    }
+    lastEnd = points[points.length - 1];
+  }
+  return joined;
+}
+
+export function mergeSuburbanMap(geometry: MapGeometry, overlay: SuburbanMapOverlay): MapGeometry {
+  const st: MapGeometry['st'] = { ...geometry.st, ...overlay.st };
+  const seg: MapGeometry['seg'] = { ...geometry.seg, ...overlay.seg };
+  const extra: ExtraMapLayer[] = [...(geometry.extra ?? [])];
+  for (const line of overlay.lines) {
+    const rawPaths: string[] = [...(line.base ?? [])];
+    if (line.seg) {
+      for (const [pair, path] of Object.entries(line.seg)) {
+        seg[`${pair}|${line.name}`] = path;
+        rawPaths.push(path);
+      }
+    }
+    const paths = joinContiguousPaths(rawPaths);
+    if (paths.length) extra.push({ name: line.name, kind: line.kind, paths });
+  }
+  return { st, base: geometry.base, seg, extra };
 }
 
 export interface OfficialPair {

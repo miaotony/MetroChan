@@ -15,7 +15,11 @@
 @media(max-width:900px){.metromap{aspect-ratio:1.7 / 1}}
 .metromap{padding-bottom:6px}
 .metromap .lbase,.mapv .lbase{fill:none;stroke:var(--mapline);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:1}
-.metromap .mhalo,.mapv .mhalo{stroke:var(--map-bg)}
+.metromap .lsub,.mapv .lsub{stroke-width:3.6}
+.metromap .lsub-core,.mapv .lsub-core{fill:none;stroke:var(--map-bg);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.metromap .lrail,.mapv .lrail{stroke-width:2.5}
+.metromap .lrail-dash,.mapv .lrail-dash{fill:none;stroke:var(--map-bg);stroke-width:1.3;stroke-dasharray:3.2 3.2;stroke-linecap:butt;stroke-linejoin:round}
+.metromap .mhalo,.mapv .mhalo,.metromap .mcore,.mapv .mcore{stroke:var(--map-bg)}
 .mapv .mstop{vector-effect:non-scaling-stroke;fill:var(--surface);stroke:#b8b2aa;stroke-width:1.6}
 .mapv .mstop.flag{stroke:var(--red);stroke-width:3}
 .mapv .mstop.end{stroke:#2b2b2b;stroke-width:2.6}
