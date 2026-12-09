@@ -11,6 +11,7 @@ table td.eq{color:var(--muted)}
 
 /* ---- 听证方案开关 / 次数滑块 ---- */
 .hearing-toggle{margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.hearing-toggle[hidden]{display:none}
 .legend .hearing-toggle{margin-left:auto;font-size:12.5px;color:var(--muted)}
 .legend .lg-hearing{display:none}
 body.show-hearing .legend .lg-hearing{display:inline-flex;align-items:center}

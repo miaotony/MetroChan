@@ -1,4 +1,5 @@
 import { lineColor, lineSlice, type Segment } from '../../core/route';
+import { isSuburbanLine } from '../../data/lines';
 import type { MapGeometry } from '../../data/official';
 import { openMapViewer } from './map-viewer';
 
@@ -68,6 +69,16 @@ function stopCircle(name: string, point: Point, kind: StopKind | 'mid', scale: n
   return `<circle class="mstop ${kind}" cx="${point[0].toFixed(1)}" cy="${point[1].toFixed(1)}" r="${radius.toFixed(2)}" stroke-width="${stroke.toFixed(2)}"><title>${stationText(name)}</title></circle>`;
 }
 
+function renderExtraBase(layers: MapGeometry['extra']): string {
+  if (!layers?.length) return '';
+  const railways = layers.filter(layer => layer.kind === 'railway').flatMap(layer => layer.paths);
+  const suburbans = layers.filter(layer => layer.kind === 'suburban').flatMap(layer => layer.paths);
+  return railways.map(path => `<path class="lbase lrail" d="${path}"/>`).join('')
+    + railways.map(path => `<path class="lrail-dash" d="${path}"/>`).join('')
+    + suburbans.map(path => `<path class="lbase lsub" d="${path}"/>`).join('')
+    + suburbans.map(path => `<path class="lsub-core" d="${path}"/>`).join('');
+}
+
 export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to: string): string {
   const legs = segs.map(segment => {
     const stations = lineSlice(segment.line, segment.from, segment.to);
@@ -80,7 +91,7 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
   const [left, , width] = viewBox.split(' ').map(Number);
   const scale = Math.max(width / 820, 0.18);
 
-  const base = geo.base.map(path => `<path class="lbase" d="${path}"/>`).join('');
+  const base = geo.base.map(path => `<path class="lbase" d="${path}"/>`).join('') + renderExtraBase(geo.extra);
   let route = '';
   for (const { line, stations, points } of legs) {
     let path = officialPath(geo.seg, line, stations);
@@ -89,7 +100,12 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
       path = smoothPath(points);
     }
     route += `<path class="mhalo" d="${path}" fill="none" stroke-width="${(9 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (isSuburbanLine(line)) {
+      route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5.8 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      route += `<path class="mcore" d="${path}" fill="none" stroke-width="${(2 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else {
+      route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
   }
 
   const marks: Record<string, StopKind> = {};

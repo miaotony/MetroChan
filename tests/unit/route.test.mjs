@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dijkstra, graph, lineColor, lineSlice, parseOfficialPath } from '../../src/core/route.ts';
+import { isSuburbanLine, SUBURBAN_LINES, SUBURBAN_MAP } from '../../src/data/lines.ts';
+import { mergeSuburbanMap } from '../../src/data/official.ts';
 
 test('shortest paths use track metres, not the fewest stops, in either direction', () => {
   const trips = [
@@ -66,6 +68,35 @@ test('single-station legs, unknown lines and non-network transfers retain their 
   assert.deepEqual(lineSlice('2号线', '人民广场', '人民广场'), ['人民广场']);
   assert.deepEqual(lineSlice('2号线', '人民广场', '迪士尼'), []);
   assert.deepEqual(lineSlice('市域机场线', '上海南站', '康桥东'), []);
+  assert.deepEqual(lineSlice('磁浮线', '龙阳路', '康桥东'), []);
   assert.equal(lineColor('11号线'), '#871C2B');
-  assert.equal(lineColor('市域机场线'), '#b0b0b0');
+  assert.equal(lineColor('市域机场线'), '#888889');
+  assert.equal(lineColor('磁浮线'), '#b0b0b0');
+});
+
+test('suburban lines resolve ordered station slices without polluting the metro distance graph', () => {
+  const airport = SUBURBAN_LINES['市域机场线'];
+  assert.ok(isSuburbanLine('市域机场线'));
+  assert.ok(!isSuburbanLine('9号线'));
+  assert.ok(!isSuburbanLine('金山铁路'));
+  assert.equal(graph['康桥东'], undefined);
+  const forward = airport.stations.slice(1, 5);
+  assert.deepEqual(lineSlice('市域机场线', forward[0], forward.at(-1)), forward);
+  assert.deepEqual(lineSlice('市域机场线', forward.at(-1), forward[0]), forward.toReversed());
+});
+
+test('merging suburban overlay joins contiguous segments per line and preserves decorative railway layers', () => {
+  const base = { st: { 人民广场: [533.8, 552.5] }, base: ['M0,0L10,10'], seg: {} };
+  const merged = mergeSuburbanMap(base, SUBURBAN_MAP);
+  assert.deepEqual(merged.st['三林南'], [464.8, 928.7]);
+  assert.deepEqual(merged.st['康桥东'], [841.4, 928.7]);
+  assert.deepEqual(merged.st['上海国际旅游度假区'], [884, 934.7]);
+  assert.deepEqual(merged.base, base.base);
+  const airport = merged.extra.find(layer => layer.name === '市域机场线');
+  const jinshan = merged.extra.find(layer => layer.name === '金山铁路');
+  assert.equal(airport?.kind, 'suburban');
+  assert.equal(airport?.paths.length, 1);
+  assert.equal(jinshan?.kind, 'railway');
+  assert.equal(jinshan?.paths.length, 1);
+  assert.ok(merged.seg['景洪路|三林南|市域机场线']);
 });
