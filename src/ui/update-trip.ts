@@ -4,6 +4,7 @@ import { currentTab, restoreOnLoad, showTab } from './navigation';
 interface Stations {
   get(): { from: string; to: string };
   set(from: string, to: string): void;
+  reach?: { get(): { from: string; maxFare: number } };
 }
 
 const fields = ['kmNum', 'cityKmNum', 'rides', 'ridesS2s', 'discount', 'discountS2s', 'showHearing', 'shareWithParams'] as const;
@@ -45,6 +46,10 @@ export function updateTrip(stations: Stations) {
       const { from, to } = stations.get();
       switch (currentTab()) {
         case 's2s': return [from + ' → ' + to, `${input('ridesS2s').value} 次/月`];
+        case 'reach': {
+          const reachState = stations.reach?.get();
+          return [`${reachState?.from ?? from} 出发`, `≤ ${reachState?.maxFare ?? input('reachFareNum').value} 元可达`];
+        }
         case 'dist': return ['按乘距 · ' + input('kmNum').value + ' 公里', `${input('rides').value} 次/月`];
         case 'cities': return ['城市对比', `${input('cityKmNum').value} 公里`];
         case 'change': return ['改版详情', ''];

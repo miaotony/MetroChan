@@ -1,5 +1,5 @@
 /* ---- 同价可达面板与地图 ---- */
-.reach-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px}
+.reach-box,.bus-box,.limit-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px}
 .reach-top{display:grid;grid-template-columns:minmax(250px,1.05fr) minmax(260px,1.25fr);gap:18px;align-items:start}
 .reach-budget{display:flex;flex-direction:column;gap:10px}
 .reach-fare-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -8,12 +8,8 @@
 .reach-step button:hover{background:var(--hover-bg);color:var(--red)}
 .reach-step input{width:52px;height:36px;border:none;border-left:1px solid var(--border);border-right:1px solid var(--border);text-align:center;font-size:17px;font-weight:800;font-family:var(--mono);background:var(--surface);color:var(--ink)}
 .reach-unit{font-size:13.5px;color:var(--muted);font-weight:600}
-.reach-chips{display:flex;flex-wrap:wrap;gap:6px}
-.reach-chips button{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:all .15s;font-variant-numeric:tabular-nums}
-.reach-chips button:hover{border-color:var(--red-line);background:var(--red-bg)}
-.reach-chips button.on{border-color:var(--red);background:var(--red);color:#fff;font-weight:700}
-.reach-opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:2px}
-.reach-opts .toggle{font-size:13px;color:var(--muted)}
+#reachFareChips{margin:0}
+.reach-opts .toggle{font-size:13px;color:var(--muted);margin-top:2px}
 
 .reach-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .rkpi{background:var(--th-bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
@@ -28,7 +24,7 @@
 .reach-map{aspect-ratio:auto;margin-top:16px;padding-bottom:8px}
 .reach-map svg{aspect-ratio:1.45 / 1;width:100%;height:auto}
 .reach-map .rm-actions{display:inline-flex;align-items:center;gap:6px;flex:none}
-.reach-map .map-zoom{font:inherit;font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+.reach-map .map-zoom{font:inherit;font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer}
 .reach-map .map-zoom:hover{background:var(--hover-bg);border-color:var(--red-line);color:var(--red)}
 .reach-map .rm-legend{display:flex;flex-wrap:wrap;gap:12px;padding:6px 12px 4px;font-size:11.5px;color:var(--muted)}
 .reach-map .rm-lg{display:inline-flex;align-items:center;gap:5px}
@@ -64,21 +60,19 @@ html[data-theme="dark"] .reach-map .rm-dot.limit{background:#332611;border-color
 .reach-sel-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--ink)}
 .reach-sel-meta{font-size:12.5px;color:var(--muted)}
 .reach-sel-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.reach-act{font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:all .15s;white-space:nowrap}
+.reach-act{font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
 .reach-act:hover{border-color:var(--red-line);color:var(--red);background:var(--red-bg)}
 .reach-act.pri{background:var(--red);border-color:var(--red);color:#fff}
 .reach-act.pri:hover{opacity:.92;color:#fff}
 
 /* 地铁 + 公交换乘精算区 */
-.bus-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px}
 .bus-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.bus-controls .bus-pill-group{display:inline-flex;align-items:center;gap:6px}
-.bus-pill{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer}
-.bus-pill.on{border-color:var(--red);color:var(--red);background:var(--red-bg);font-weight:600}
-.bus-SaveBanner{margin-top:14px;padding:10px 13px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink);font-size:13px;line-height:1.55;font-weight:600}
-.bus-SaveBanner.pass-win{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue)}
+.bus-grp{display:inline-flex;align-items:center;gap:6px}
+#reachRides{width:60px;text-align:center;font-weight:700;font-family:var(--mono);border:1px solid var(--border);border-radius:8px;padding:4px}
+.bus-banner{margin-top:14px;padding:10px 13px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink);font-size:13px;line-height:1.55;font-weight:600}
+.bus-banner.pass-win{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue)}
 .bus-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
-.bcard{border:1px solid var(--border);border-radius:12px;padding:14px 15px;background:var(--surface);display:flex;flex-direction:column;gap:5px;position:relative}
+.bcard{border:1px solid var(--border);border-radius:12px;padding:14px 15px;background:var(--surface);display:flex;flex-direction:column;gap:5px}
 .bcard.best{border-color:var(--ok-line);background:var(--ok-bg)}
 .bcard.warn{border-style:dashed}
 .bcard-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -93,7 +87,6 @@ html[data-theme="dark"] .reach-map .rm-dot.limit{background:#332611;border-color
 .bus-rules b{color:var(--red)}
 
 /* 各线路极限站速查表 */
-.limit-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px}
 .limit-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .limit-groups{display:flex;flex-direction:column;gap:10px}
 .lgrp{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -101,7 +94,7 @@ html[data-theme="dark"] .reach-map .rm-dot.limit{background:#332611;border-color
 .lgrp-line{display:flex;flex-direction:column;gap:4px}
 .lgrp-cnt{font-size:11.5px;color:var(--muted)}
 .lgrp-stops{display:flex;flex-wrap:wrap;gap:8px}
-.lstop-btn{font:inherit;text-align:left;padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:var(--th-bg);color:var(--ink);cursor:pointer;display:inline-flex;flex-direction:column;gap:2px;transition:all .15s}
+.lstop-btn{font:inherit;text-align:left;padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:var(--th-bg);color:var(--ink);cursor:pointer;display:inline-flex;flex-direction:column;gap:2px}
 .lstop-btn:hover,.lstop-btn.on{border-color:var(--red-line);background:var(--red-bg)}
 .lstop-top{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
 .lstop-fare{font-size:11.5px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
@@ -110,7 +103,7 @@ html[data-theme="dark"] .reach-map .rm-dot.limit{background:#332611;border-color
 
 /* 跨页跳转提示 */
 .ep-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.reach-jump{font:inherit;font-size:12px;font-weight:600;color:var(--red);background:none;border:none;padding:0;cursor:pointer;border-bottom:1px dotted var(--red-line);transition:opacity .15s}
+.reach-jump{font:inherit;font-size:12px;font-weight:600;color:var(--red);background:none;border:none;padding:0;cursor:pointer;border-bottom:1px dotted var(--red-line)}
 .reach-jump:hover{opacity:.8;border-bottom-style:solid}
 .reach-tip{margin-top:12px;padding:9px 13px;border-radius:10px;background:var(--note-bg);border:1px solid var(--note-line);font-size:12.5px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
