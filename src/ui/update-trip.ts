@@ -1,10 +1,11 @@
+import type { ReachState } from '../panels/reach';
 import { byId } from './dom';
 import { currentTab, restoreOnLoad, showTab } from './navigation';
 
 interface Stations {
   get(): { from: string; to: string };
   set(from: string, to: string): void;
-  reach?: { get(): { from: string; maxFare: number } };
+  reach?: { get(): ReachState; set(next: Partial<ReachState>): void };
 }
 
 const fields = ['kmNum', 'cityKmNum', 'rides', 'ridesS2s', 'discount', 'discountS2s', 'showHearing', 'shareWithParams'] as const;
@@ -14,6 +15,7 @@ export function updateTrip(stations: Stations) {
   function snapshot() {
     return {
       ...stations.get(), tab: currentTab(),
+      reach: stations.reach?.get(),
       values: Object.fromEntries(fields.map(id => [id, input(id).type === 'checkbox' ? input(id).checked : input(id).value])),
     };
   }
@@ -24,6 +26,7 @@ export function updateTrip(stations: Stations) {
     history.replaceState(rest, '');
     restoreOnLoad(() => {
       stations.set(saved.from, saved.to);
+      if (saved.reach) stations.reach?.set(saved.reach);
       for (const id of fields) {
         const field = input(id), value = saved.values[id];
         if (typeof value === 'boolean') {

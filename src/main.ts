@@ -20,14 +20,22 @@ export function initApp() {
   });
   initDistance();
   initCities();
-  const stations = initStations();
-  const reach = initReach((from, to) => {
+  let reach!: ReturnType<typeof initReach>;
+  function openReach(from?: string, maxFare?: number) {
+    reach.set({ ...(from ? { from } : {}), ...(maxFare !== undefined ? { maxFare } : {}) });
+    showTab('reach');
+    syncTabHash('reach');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  const stations = initStations(openReach);
+  reach = initReach((from, to) => {
     stations.set(from, to);
     showTab('s2s');
     syncTabHash('s2s');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
-  initShare(stations);
+  document.getElementById('changeToReachBtn')?.addEventListener('click', () => openReach(stations.get().from));
+  initShare({ ...stations, reach });
   initChange();
   initChrome();
   return { ...stations, reach };

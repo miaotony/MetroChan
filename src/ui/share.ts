@@ -1,10 +1,12 @@
+import type { ReachController } from '../panels/reach';
 import { byId } from './dom';
-import { currentTab, distanceInput, restoreOnLoad, showTab } from './navigation';
+import { currentTab, distanceInput, onTabChange, restoreOnLoad, showTab } from './navigation';
 import { createQrDialog } from './share-qr';
 
 interface Stations {
   get(): { from: string; to: string };
   set(from: string, to: string): void;
+  reach: ReachController;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -34,6 +36,16 @@ export function initShare(stations: Stations): void {
   const label = byId('shareBtnText');
   const includeTrip = byId<HTMLInputElement>('shareWithParams');
   const rides = byId<HTMLInputElement>('ridesS2s');
+  const shareOptLabel = includeTrip.parentElement;
+
+  function syncShareLabel(tab = currentTab()): void {
+    const textNode = shareOptLabel ? Array.from(shareOptLabel.childNodes).find(node => node.nodeType === Node.TEXT_NODE) : null;
+    if (textNode) {
+      textNode.textContent = tab === 'reach' ? ' 带上出发站、票价上限和换乘设置' : ' 带上起点、终点和每月乘坐次数';
+    }
+  }
+  onTabChange(syncShareLabel);
+  syncShareLabel();
 
   function buildUrl(): string {
     const portable = document.querySelector('meta[name="metrochan-offline"]') !== null || !['https:', 'http:'].includes(location.protocol);
@@ -50,6 +62,16 @@ export function initShare(stations: Stations): void {
         if (from) url.searchParams.set('from', from);
         if (to) url.searchParams.set('to', to);
         if (rides.value) url.searchParams.set('rides', rides.value);
+      }
+    } else if (tab === 'reach') {
+      if (includeTrip.checked) {
+        const state = stations.reach.get();
+        if (state.from) url.searchParams.set('from', state.from);
+        url.searchParams.set('max', String(state.maxFare));
+        url.searchParams.set('bus', state.busEnabled ? String(state.busFare) : '0');
+        url.searchParams.set('rides', String(state.rides));
+        if (!state.useDiscount) url.searchParams.set('disc', '0');
+        if (state.showOld) url.searchParams.set('old', '1');
       }
     } else {
       const km = distanceInput(tab).value;
@@ -79,6 +101,24 @@ export function initShare(stations: Stations): void {
   byId('mQrBtn').addEventListener('click', showQr);
 
   restoreOnLoad(query => {
+    if (location.hash === '#reach' || (query.has('max') && !query.has('to'))) {
+      const from = query.get('from') || undefined;
+      const max = Number.parseInt(query.get('max') ?? '', 10);
+      const busRaw = query.get('bus');
+      const busNum = busRaw === null ? undefined : Number.parseFloat(busRaw);
+      const ridesParam = Number.parseInt(query.get('rides') ?? '', 10);
+      stations.reach.set({
+        from,
+        maxFare: Number.isNaN(max) ? undefined : max,
+        busEnabled: busNum === undefined || Number.isNaN(busNum) ? undefined : busNum > 0,
+        busFare: busNum && busNum > 0 ? busNum : undefined,
+        rides: Number.isNaN(ridesParam) ? undefined : ridesParam,
+        useDiscount: query.has('disc') ? query.get('disc') !== '0' : undefined,
+        showOld: query.has('old') ? query.get('old') === '1' : undefined,
+      });
+      showTab('reach');
+      return;
+    }
     const from = query.get('from');
     const to = query.get('to');
     if (!from || !to) return;
