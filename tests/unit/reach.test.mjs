@@ -4,6 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { createOfficialData } from '../../src/data/official.ts';
 import { analyzeReachability, clampReachFare, compareTransitPay } from '../../src/core/reach.ts';
+import { renderReachMap } from '../../src/panels/reach/map.ts';
 
 const officialDir = new URL('../../data/official/', import.meta.url);
 
@@ -115,4 +116,21 @@ test('compareTransitPay applies 1-yuan bus transfer discount only to transit car
   assert.equal(longMetroOnly.bestKey, 'pass');
   assert.equal(longMetroOnly.pass.totalMonthly, 210);
   assert.ok(longMetroOnly.passMinusCardMonthly < 0);
+});
+
+test('renderReachMap outputs reachable tracks, boundary markers and optional 2005 comparison overlay', async () => {
+  const { officialFaresFrom, loadGeometry } = await createRealOfficial();
+  const [fares, geo] = await Promise.all([officialFaresFrom('莘庄'), loadGeometry()]);
+  const analysis = analyzeReachability('莘庄', 4, fares);
+  assert.ok(analysis && geo);
+
+  const baseSvg = renderReachMap(geo, analysis, { showOld: false, fullNetworkView: false, selectedStation: '上海南站' });
+  assert.match(baseSvg, /从 莘庄 出发 4 元以内可达地铁站点图/);
+  assert.match(baseSvg, /class="mstop flag"[^>]*data-st="莘庄"/);
+  assert.match(baseSvg, /class="mstop limit sel"[^>]*data-st="上海南站"/);
+  assert.doesNotMatch(baseSvg, /class="rold-edge"/);
+
+  const oldOverlaySvg = renderReachMap(geo, analysis, { showOld: true, fullNetworkView: true, selectedStation: null });
+  assert.match(oldOverlaySvg, /class="rold-edge"/);
+  assert.match(oldOverlaySvg, /聚焦可达圈/);
 });

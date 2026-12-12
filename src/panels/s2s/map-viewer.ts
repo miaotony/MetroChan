@@ -1,5 +1,5 @@
-import { METRO_DATA } from '../../data/network';
-import type { MapGeometry } from '../../data/official';
+import { METRO_DATA } from '../../data/network.ts';
+import type { MapGeometry } from '../../data/official.ts';
 
 type Point = [number, number];
 type Box = [number, number, number, number];
@@ -24,6 +24,7 @@ function stationNames(svg: SVGSVGElement, selector: string): Set<string> {
 function dotSize(dot: SVGCircleElement): Point {
   const classes = dot.classList;
   if (classes.contains('flag')) return [7, 2.8];
+  if (classes.contains('limit')) return [5.8, 2.5];
   if (classes.contains('end')) return [5.6, 2.4];
   if (classes.contains('all')) return classes.contains('tr') ? [3.4, 1.7] : [1.6, 1];
   return classes.contains('inter') ? [4.4, 2] : [3.2, 1.1];
@@ -31,8 +32,9 @@ function dotSize(dot: SVGCircleElement): Point {
 
 function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st']) {
   const flags = stationNames(svg, '.mstop.flag');
-  const routeMarkers = stationNames(svg, '.mstop.flag, .mstop.inter, .mstop.end');
-  const route = stationNames(svg, '.mids circle, .mstop.flag, .mstop.inter, .mstop.end');
+  const limits = stationNames(svg, '.mstop.limit');
+  const routeMarkers = stationNames(svg, '.mstop.flag, .mstop.limit, .mstop.inter, .mstop.end');
+  const route = stationNames(svg, '.mids circle, .mstop.flag, .mstop.limit, .mstop.inter, .mstop.end');
   const networkLayer = document.createElementNS(svgNamespace, 'g');
   networkLayer.setAttribute('class', 'netdots');
   networkLayer.style.display = 'none';
@@ -81,8 +83,9 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
     const placed: Box[] = [];
     function priority(label: Label): number {
       if (flags.has(label.name)) return 0;
-      if (showMid && route.has(label.name)) return 1;
-      return label.transfer ? 2 : 3;
+      if (limits.has(label.name)) return 1;
+      if (showMid && route.has(label.name)) return 2;
+      return label.transfer ? 3 : 4;
     }
     for (const { name, point, element } of [...labels].sort((first, second) => priority(first) - priority(second))) {
       const screenX = (point[0] - view[0]) * scaleX;
