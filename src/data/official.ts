@@ -1,4 +1,6 @@
-import { decodeRouteBlock, ROUTE_BLOCK_SIZE } from './route-pack.ts';
+import { decodeRouteBlock, ROUTE_BLOCK_SIZE, type OfficialFareSummary } from './route-pack.ts';
+
+export type { OfficialFareSummary };
 
 export interface MapGeometry {
   st: Record<string, [number, number]>;
@@ -35,6 +37,15 @@ export function createOfficialData(
     return geometry ??= readGeometry().catch(() => null);
   }
 
+  function getBlock(first: number) {
+    let pending = blocks.get(first);
+    if (!pending) {
+      pending = loadBlock(first);
+      blocks.set(first, pending);
+    }
+    return pending;
+  }
+
   async function officialPair(from: string, to: string): Promise<{ pair: OfficialPair | null; reversed: boolean }> {
     const fromId = index.get(from);
     const toId = index.get(to);
@@ -46,17 +57,40 @@ export function createOfficialData(
     const upper = Math.max(fromId, toId);
     const first = lower - lower % ROUTE_BLOCK_SIZE;
     const reversed = fromId > toId;
-    let pending = blocks.get(first);
-    if (!pending) {
-      pending = loadBlock(first);
-      blocks.set(first, pending);
-    }
     try {
-      return { pair: (await pending)?.pair(lower, upper) ?? null, reversed };
+      return { pair: (await getBlock(first))?.pair(lower, upper) ?? null, reversed };
     } catch {
       return { pair: null, reversed };
     }
   }
 
-  return { officialPair, loadGeometry };
+  async function officialFaresFrom(from: string): Promise<Map<string, OfficialFareSummary>> {
+    const result = new Map<string, OfficialFareSummary>();
+    const fromId = index.get(from);
+    if (fromId === undefined || order.length < 2) return result;
+
+    const lastOrigin = Math.min(fromId, order.length - 2);
+    const maxFirst = lastOrigin - lastOrigin % ROUTE_BLOCK_SIZE;
+    const firsts: number[] = [];
+    for (let first = 0; first <= maxFirst; first += ROUTE_BLOCK_SIZE) firsts.push(first);
+
+    const loaded = await Promise.all(firsts.map(first => getBlock(first).catch(() => null)));
+    const byFirst = new Map<number, NonNullable<(typeof loaded)[number]>>();
+    for (let i = 0; i < firsts.length; i++) {
+      const block = loaded[i];
+      if (block) byFirst.set(firsts[i], block);
+    }
+
+    for (let otherId = 0; otherId < order.length; otherId++) {
+      if (otherId === fromId) continue;
+      const lower = Math.min(fromId, otherId);
+      const upper = Math.max(fromId, otherId);
+      const block = byFirst.get(lower - lower % ROUTE_BLOCK_SIZE);
+      const info = block?.summary(lower, upper);
+      if (info) result.set(order[otherId], info);
+    }
+    return result;
+  }
+
+  return { officialPair, officialFaresFrom, loadGeometry };
 }
