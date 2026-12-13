@@ -1,5 +1,6 @@
 import { byId } from './dom';
-import { currentTab, distanceInput, restoreOnLoad, showTab } from './navigation';
+import type { CalendarController } from '../panels/calendar';
+import { currentTab, distanceInput, onTabChange, restoreOnLoad, showTab } from './navigation';
 import { createQrDialog } from './share-qr';
 
 interface Stations {
@@ -29,11 +30,21 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function initShare(stations: Stations): void {
+export function initShare(stations: Stations, calendar: CalendarController): void {
   const button = byId('shareBtn');
   const label = byId('shareBtnText');
   const includeTrip = byId<HTMLInputElement>('shareWithParams');
   const rides = byId<HTMLInputElement>('ridesS2s');
+
+  function optionLabel(): string {
+    return currentTab() === 'cal' ? '带上路线/票价与乘车排期' : '带上起点、终点和每月乘坐次数';
+  }
+
+  function syncOptionLabel(): void {
+    if (includeTrip.nextSibling) includeTrip.nextSibling.nodeValue = ` ${optionLabel()}`;
+  }
+  onTabChange(syncOptionLabel);
+  syncOptionLabel();
 
   function buildUrl(): string {
     const portable = document.querySelector('meta[name="metrochan-offline"]') !== null || !['https:', 'http:'].includes(location.protocol);
@@ -50,6 +61,18 @@ export function initShare(stations: Stations): void {
         if (from) url.searchParams.set('from', from);
         if (to) url.searchParams.set('to', to);
         if (rides.value) url.searchParams.set('rides', rides.value);
+      }
+    } else if (tab === 'cal') {
+      if (includeTrip.checked) {
+        const calState = calendar.getShareState();
+        if (calState.source === 's2s') {
+          const { from, to } = stations.get();
+          if (from) url.searchParams.set('from', from);
+          if (to) url.searchParams.set('to', to);
+        } else {
+          url.searchParams.set('fare', String(calState.directFare));
+        }
+        url.searchParams.set('cal', calState.calParam);
       }
     } else {
       const km = distanceInput(tab).value;
@@ -72,7 +95,7 @@ export function initShare(stations: Stations): void {
 
   let openQr: (() => void) | undefined;
   function showQr(): void {
-    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip);
+    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip, optionLabel);
     openQr();
   }
   byId('qrBtn').addEventListener('click', showQr);
@@ -81,13 +104,17 @@ export function initShare(stations: Stations): void {
   restoreOnLoad(query => {
     const from = query.get('from');
     const to = query.get('to');
-    if (!from || !to) return;
     const count = query.get('rides');
-    if (count) {
+    if (from && to && count) {
       rides.value = String(Math.max(1, Math.min(120, Number.parseInt(count, 10) || 44)));
       byId<HTMLInputElement>('ridesS2sRange').value = rides.value;
     }
-    stations.set(from, to);
-    showTab('s2s');
+    if (from && to) stations.set(from, to);
+    if (location.hash === '#cal' || query.has('cal')) {
+      calendar.restoreFromQuery(query);
+      showTab('cal');
+    } else if (from && to) {
+      showTab('s2s');
+    }
   });
 }

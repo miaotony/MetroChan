@@ -160,6 +160,9 @@ test('tabs work offline and a genuinely unindexed pair still shows its estimate'
   const distance = page.locator('#panel-dist');
   await distance.getByRole('button', { name: '长 50km', exact: true }).click();
   await expect(distance.locator('.card .price')).toHaveText(['8元', '10元']);
+  await page.getByRole('button', { name: '乘车日历', exact: true }).click();
+  await expect(page.locator('#panel-cal')).toBeVisible();
+  await expect(page.locator('#calTable tbody tr.best')).toBeVisible();
   await page.getByRole('button', { name: '城市对比', exact: true }).click();
   await expect(page.locator('#cityChart')).toBeVisible();
   await page.getByRole('button', { name: '改版详情', exact: true }).click();

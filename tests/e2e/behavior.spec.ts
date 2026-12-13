@@ -199,3 +199,77 @@ test('route map identifies the interchange and reveals intermediate stops on dem
   await expect(viewer).toBeHidden();
   await expect(map).toBeVisible();
 });
+
+test('ride calendar simulates cross-month passes, holidays, biweekly schedules, manual leave and share links', async ({ page }) => {
+  await page.goto('./');
+  const directory = new URL(page.url());
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const navFits = await page.locator('.tabs').evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+  expect(navFits, 'all 5 tabs fit in one 390px mobile row').toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await selectStation(page, 'from', '莘庄');
+  await selectStation(page, 'to', '陆家嘴');
+  await expect(page.locator('#routeResult .fare-big')).toHaveText('7元');
+  await page.locator('#jumpCalS2s').click();
+  await expect(page).toHaveURL(/#cal$/);
+  await expect(page.locator('#panel-cal')).toBeVisible();
+  await expect(page.locator('#calRouteInfo')).toContainText('莘庄 → 陆家嘴');
+  await expect(page.locator('#calRouteInfo')).toContainText('官方实测 7 元');
+
+  await page.locator('#calStart').fill('2026-12-01');
+  await page.locator('#calStart').dispatchEvent('change');
+  await expect(page.locator('#calGridTitle')).toContainText('共 118 次');
+
+  const bestRow = page.locator('#calTable').getByRole('row', { name: /推荐买法/ });
+  await expect(bestRow.getByRole('cell', { name: '¥ 564.7', exact: true })).toBeVisible();
+  await expect(page.locator('#calChecklist')).toContainText('按实坐折算 ¥564.7 · 买票实付 ¥672.0');
+  await expect(page.locator('#calChecklist')).toContainText('2/14（周日补班）买并激活 45 次票');
+
+  const tier45Row = page.locator('#calTable').getByRole('row', { name: /计次票 45 次/ });
+  await tier45Row.click();
+  await expect(page.locator('#calChecklist')).toContainText('「计次票 45 次」买票清单');
+  await page.locator('#calBackBest').click();
+  await expect(page.locator('#calChecklist')).toContainText('这样买最省');
+
+  await page.getByRole('button', { name: '大小周往返', exact: true }).click();
+  await expect(page.locator('#calWdWrap')).toContainText('第1周（大）');
+  await expect(page.locator('#calWdWrap')).toContainText('第2周（小）');
+  await page.locator('#calMonths button.cal-day[data-iso="2027-02-03"]').click();
+  await expect(page.locator('#calClearMarks')).toHaveText('清空手动调整（1 天）');
+
+  const openQR = page.getByRole('button', { name: /^(二维码|显示二维码)$/ });
+  await openQR.click();
+  const dialog = page.getByRole('dialog', { name: '二维码分享' });
+  const shareUrl = new URL(await dialog.locator('.qr-url').innerText());
+  expect(shareUrl.hash).toBe('#cal');
+  expect(Object.fromEntries(shareUrl.searchParams)).toEqual({
+    from: '莘庄',
+    to: '陆家嘴',
+    cal: '1.20261201.3m.b2222220_2222200.o64x0',
+  });
+  await dialog.getByRole('button', { name: '关闭' }).click();
+
+  await page.locator('#shareWithParams').uncheck();
+  await openQR.click();
+  await expect(dialog.locator('.qr-url')).toHaveText(new URL('#cal', directory).href);
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await page.locator('#shareWithParams').check();
+
+  await page.goto(`./${shareUrl.search}${shareUrl.hash}`);
+  await expect(page.locator('#panel-cal')).toBeVisible();
+  await expect(page.locator('#calRouteInfo')).toContainText('莘庄 → 陆家嘴');
+  await expect(page.locator('#calWdWrap')).toContainText('第1周（大）');
+  await expect(page.locator('#calClearMarks')).toHaveText('清空手动调整（1 天）');
+
+  await page.locator('#calStart').fill('2027-12-01');
+  await page.locator('#calStart').dispatchEvent('change');
+  await expect(page.locator('#calYearWarn')).toContainText('2028 年国办放假通知尚未发布');
+
+  await page.getByRole('button', { name: '按乘距', exact: true }).click();
+  await page.locator('#kmNum').fill('30');
+  await page.locator('#jumpCalDist').click();
+  await expect(page).toHaveURL(/#cal$/);
+  await expect(page.locator('#calFareInput')).toHaveValue('8');
+});

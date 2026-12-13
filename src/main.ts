@@ -1,5 +1,6 @@
 import './styles/main.css';
 import { getHearing, onHearingChange, setHearing } from './core/hearing';
+import { initCalendar } from './panels/calendar';
 import { initChange } from './panels/change';
 import { initCities } from './panels/cities';
 import { initDistance } from './panels/distance';
@@ -11,17 +12,18 @@ import { initShare } from './ui/share';
 
 export function initApp() {
   initNavigation();
-  const toggles = ['showHearing', 'showHearingS2s'].map(id => byId<HTMLInputElement>(id));
+  initDistance();
+  initCities();
+  const stations = initStations();
+  const calendar = initCalendar(stations);
+  const toggles = ['showHearing', 'showHearingS2s', 'showHearingCal'].map(id => byId<HTMLInputElement>(id));
   toggles.forEach(toggle => toggle.addEventListener('change', () => setHearing(toggle.checked)));
   onHearingChange(() => {
     document.body.classList.toggle('show-hearing', getHearing());
     toggles.forEach(toggle => { toggle.checked = getHearing(); });
   });
-  initDistance();
-  initCities();
-  const stations = initStations();
-  initShare(stations);
+  initShare(stations, calendar);
   initChange();
   initChrome();
-  return stations;
+  return { stations, calendar };
 }
