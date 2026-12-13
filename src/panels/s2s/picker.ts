@@ -1,5 +1,5 @@
 import { lineColor } from '../../core/route';
-import { isSuburbanLine, LINE_ORDER, SUBURBAN_LINES, SUBURBAN_ORDER } from '../../data/lines';
+import { baseStationName, isSuburbanLine, LINE_ORDER, SUBURBAN_LINES, SUBURBAN_ORDER, suburbanStationKey } from '../../data/lines';
 import { METRO_DATA } from '../../data/network';
 import { byId } from '../../ui/dom';
 
@@ -11,10 +11,13 @@ const STATION_PY: Record<string, readonly string[]> = { ...METRO_DATA.py };
 for (const line of SUBURBAN_ORDER) {
   const spec = SUBURBAN_LINES[line];
   if (!spec?.stations.length) continue;
-  LINE_STATIONS[line] = spec.stations;
+  const keys = spec.stations.map(name => suburbanStationKey(line, name));
+  LINE_STATIONS[line] = keys;
   Object.assign(STATION_PY, spec.py);
-  for (const name of spec.stations) {
-    const lines = (STATION_LINES[name] ??= []);
+  for (const [index, key] of keys.entries()) {
+    const base = spec.stations[index];
+    if (!STATION_PY[key] && STATION_PY[base]) STATION_PY[key] = STATION_PY[base];
+    const lines = (STATION_LINES[key] ??= []);
     if (!lines.includes(line)) lines.push(line);
   }
 }
@@ -177,12 +180,11 @@ export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStatio
     onPick(name) {
       line = name;
       const stations = LINE_STATIONS[line] ?? [];
-      if (!stations.includes(station)) {
-        if (isSuburbanLine(line)) {
-          station = (prefix === 'from' ? stations[1] : stations.find(stop => !Object.hasOwn(METRO_DATA.stations, stop))) ?? stations[0];
-        } else {
-          station = stations[0];
-        }
+      const mapped = isSuburbanLine(line) ? suburbanStationKey(line, station) : baseStationName(station);
+      if (stations.includes(mapped)) {
+        station = mapped;
+      } else if (!stations.includes(station)) {
+        station = (isSuburbanLine(line) && prefix === 'to' ? stations.at(-1) : stations[0]) ?? '';
       }
       stationPicker.set(station);
       stationPicker.rebuild();

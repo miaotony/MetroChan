@@ -1,6 +1,6 @@
 import { onHearingChange } from '../../core/hearing';
 import { graph, dijkstra, parseOfficialPath } from '../../core/route';
-import { isSuburbanLine, SUBURBAN_LINES } from '../../data/lines';
+import { baseStationName, isSuburbanLine, SUBURBAN_LINES } from '../../data/lines';
 import { officialPair, loadGeometry } from '../../data/packed-assets';
 import { renderCostTable } from '../../ui/cost-table';
 import { byId } from '../../ui/dom';
@@ -9,6 +9,10 @@ import { createEndpoint } from './picker';
 import { renderJourney, wireJourney } from './journey';
 import { renderMapBox, wireMap, fitMapLabels } from './map';
 import { estimateResult, priceCards } from './result';
+
+function formatFare(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
 
 export function initStations() {
   const from = createEndpoint('from', '1号线', '人民广场');
@@ -41,6 +45,16 @@ export function initStations() {
       renderCost();
       return;
     }
+    const startBase = baseStationName(start), endBase = baseStationName(end);
+    if (startBase === endBase) {
+      result.innerHTML = `<div class="route-note">${startBase}的地铁站台与市域机场线站台为站外换乘（出闸步行换乘即可，无需乘车绕行），两段行程分别过闸计费。</div>`;
+      hearingLabel.hidden = true;
+      costSection.hidden = true;
+      lastTrip = null;
+      repaintCurrent = () => {};
+      renderCost();
+      return;
+    }
     const route = graph[start] && graph[end] ? dijkstra(start) : null;
     const km = route && end in route.dist ? route.dist[end] / 1000 : null;
     const [lookup, geometry] = await Promise.all([officialPair(start, end), loadGeometry()]);
@@ -52,6 +66,9 @@ export function initStations() {
       const valid = group.opts.filter(option => option.desc);
       return valid.map(option => ({
         ...option,
+        groupFare: group.p ?? pair.p,
+        dt: group.dt,
+        sy: group.sy,
         label: multiGroup ? (valid.length > 1 ? `${group.n} · ${option.name}` : group.n) : option.name,
       }));
     }) ?? [];
@@ -81,45 +98,53 @@ export function initStations() {
       if (!pair?.r.length) maybeShowS2sModal();
       return;
     }
-    const { p: fare, lt: lineType } = pair;
-    const airportStops = SUBURBAN_LINES['市域机场线']?.stations ?? [];
-    const outOfStationTerminals = new Set([airportStops[0], airportStops.at(-1)].filter(Boolean));
-    const pickedSuburbanTerminal = (isSuburbanLine(from.getLine()) && outOfStationTerminals.has(start))
-      || (isSuburbanLine(to.getLine()) && outOfStationTerminals.has(end));
-    const terminalNote = pickedSuburbanTerminal
-      ? `<div class="route-note">${airportStops[0]}、${airportStops.at(-1)}的地铁与市域机场线为站外换乘、分别计费；当前官方快照仅收录这两站的地铁站台编码，以下为地铁站台口径方案。</div>`
+    const { lt: lineType, sp: splitMinutes } = pair;
+    const variedFare = new Set(options.map(choice => choice.groupFare)).size > 1;
+    const independentSet = new Set(Object.values(SUBURBAN_LINES).flatMap(spec => spec.independent));
+    const startIsMetroHub = start === startBase && independentSet.has(startBase);
+    const endIsMetroHub = end === endBase && independentSet.has(endBase);
+    const otherUsesSuburban = isSuburbanLine(from.getLine()) || isSuburbanLine(to.getLine());
+    const metroHub = otherUsesSuburban ? (endIsMetroHub ? endBase : startIsMetroHub ? startBase : '') : '';
+    const terminalNote = metroHub
+      ? `<div class="route-note">当前所选「${metroHub}」为地铁站台（与市域机场线站外换乘、分别计费）；若进出市域机场线站台，请选择「${metroHub}（市域）」。</div>`
       : '';
     let activePlan = 0;
     function paint(index: number) {
       activePlan = index;
       const option = options[index];
+      const activeFare = option.groupFare;
       const parsed = parseOfficialPath(option.desc);
       const segments = lookup.reversed ? parsed.reverse().map(segment => ({ line: segment.line, from: segment.to, to: segment.from })) : parsed;
-      const usesSuburban = (Boolean(lineType) && lineType !== 'URBAN') || segments.some(segment => isSuburbanLine(segment.line));
+      const hasSuburbanLeg = segments.some(segment => isSuburbanLine(segment.line));
+      const hasMetroLeg = segments.some(segment => !isSuburbanLine(segment.line));
+      const usesSuburban = hasSuburbanLeg || (Boolean(lineType) && lineType !== 'URBAN');
       const showMetroMetrics = !usesSuburban && km !== null;
       const plans = options.length < 2 ? '' : '<div class="plan-switch">' + options.map((choice, position) =>
-        `<button class="plan-btn${position === index ? ' active' : ''}" data-plan="${position}">${choice.label}${choice.tr ? `（${choice.tr} 次换乘）` : ''}</button>`).join('') + '</div>';
-      const typeTag = lineType === 'SUBURBAN'
-        ? '市域线'
-        : lineType === 'MIXED'
-          ? '城轨 + 市域联程'
-          : usesSuburban
-            ? '含市域线'
-            : '';
+        `<button class="plan-btn${position === index ? ' active' : ''}" data-plan="${position}">${choice.label}${variedFare ? ` · ${formatFare(choice.groupFare)}元` : ''}${choice.tr ? `（${choice.tr} 次换乘）` : ''}</button>`).join('') + '</div>';
+      const typeTag = !usesSuburban
+        ? ''
+        : lineType === 'URBAN'
+          ? '含市域线'
+          : hasMetroLeg
+            ? '城轨 + 市域联程'
+            : '市域线';
+      const splitBreakdown = !showMetroMetrics && option.dt && option.sy
+        ? ` · 城轨 ${formatFare(option.dt)} 元 + 市域 ${formatFare(option.sy)} 元`
+        : '';
       const footer = showMetroMetrics
         ? '<div class="fare-foot"><span>里程按公开站间距推算最短路径 · 老方案（2005 版）票价按旧规则与站间距推算，可能与实际扣费有差异，仅供参考</span></div>'
         : '<div class="route-note">市域线执行独立计价（不适用城轨阶梯里程与 35/45/60/90 次轨道交通计次票，已隐藏老方案对比与月度计次票表）；同一支付渠道乘车纳入自然月满 90 元后 9 折累计'
-          + (multiGroup && lineType !== 'URBAN' ? '。官方快照每组站对仅收录单一参考票价，不同换乘方案实际扣费可能不同。' : '。')
+          + (splitMinutes ? `；本区间按进出站用时（以 ${splitMinutes} 分钟为界）区分快速出行与普通出行票价。` : '。')
           + '</div>';
-      result.innerHTML = `<div class="fare-head"><div class="fare-big">${Number.isInteger(fare) ? fare : fare.toFixed(2)}<span class="u">元</span></div>`
+      result.innerHTML = `<div class="fare-head"><div class="fare-big">${formatFare(activeFare)}<span class="u">元</span></div>`
         + `<div class="fare-meta"><div class="fm-1">官方实测票价${typeTag ? ` <span class="fm-tag">${typeTag}</span>` : ''}</div>`
         + `<div class="fm-2">${option.min ? `约 ${option.min} 分钟 · ` : ''}${option.tr ? `换乘 ${option.tr} 次` : '无需换乘'}`
-        + (showMetroMetrics ? ` · 计价里程约 ${km.toFixed(1)} 公里（本页按站间距推算）` : '') + '</div></div></div>'
-        + terminalNote + plans + renderJourney(segments) + '<div class="map-row">' + (geometry ? renderMapBox(geometry, segments, start, end) : '')
-        + (showMetroMetrics ? priceCards(km, fare) : '') + '</div>' + footer;
+        + (showMetroMetrics ? ` · 计价里程约 ${km.toFixed(1)} 公里（本页按站间距推算）` : splitBreakdown) + '</div></div></div>'
+        + terminalNote + plans + renderJourney(segments) + '<div class="map-row">' + (geometry ? renderMapBox(geometry, segments, startBase, endBase) : '')
+        + (showMetroMetrics ? priceCards(km, activeFare) : '') + '</div>' + footer;
       hearingLabel.hidden = !showMetroMetrics;
       costSection.hidden = !showMetroMetrics;
-      lastTrip = showMetroMetrics ? { km, officialFare: fare } : null;
+      lastTrip = showMetroMetrics ? { km, officialFare: activeFare } : null;
       fitMapLabels(result);
       wireJourney(result);
       if (geometry) wireMap(result, geometry);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dijkstra, graph, lineColor, lineSlice, parseOfficialPath } from '../../src/core/route.ts';
-import { isSuburbanLine, SUBURBAN_LINES, SUBURBAN_MAP } from '../../src/data/lines.ts';
+import { baseStationName, isSuburbanLine, SUBURBAN_LINES, SUBURBAN_MAP, suburbanStationKey } from '../../src/data/lines.ts';
 import { mergeSuburbanMap } from '../../src/data/official.ts';
 
 test('shortest paths use track metres, not the fewest stops, in either direction', () => {
@@ -83,6 +83,11 @@ test('suburban lines resolve ordered station slices without polluting the metro 
   const forward = airport.stations.slice(1, 5);
   assert.deepEqual(lineSlice('市域机场线', forward[0], forward.at(-1)), forward);
   assert.deepEqual(lineSlice('市域机场线', forward.at(-1), forward[0]), forward.toReversed());
+  assert.equal(baseStationName('虹桥2号航站楼（市域）'), '虹桥2号航站楼');
+  assert.equal(baseStationName('三林南'), '三林南');
+  assert.equal(suburbanStationKey('市域机场线', '虹桥2号航站楼'), '虹桥2号航站楼（市域）');
+  assert.equal(suburbanStationKey('市域机场线', '虹桥2号航站楼（市域）'), '虹桥2号航站楼（市域）');
+  assert.equal(suburbanStationKey('市域机场线', '三林南'), '三林南');
 });
 
 test('merging suburban overlay joins contiguous segments per line and preserves decorative railway layers', () => {

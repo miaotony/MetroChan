@@ -193,4 +193,13 @@ test('suburban airport line pairs render official fares and hollow double-line h
   await expect(result.locator('svg path.mhalo')).toHaveCount(3);
   await expect(result.locator('svg path.mcore')).toHaveCount(1);
   await expect(page.locator('#panel-s2s').getByRole('heading', { name: /月度通勤成本估算/ })).toBeHidden();
+
+  await page.locator('#fromSearch').fill('三林南');
+  await page.locator('#fromSuggest').getByText('三林南', { exact: true }).click();
+  await page.locator('#toSearch').fill('虹桥2号航站楼（市域）');
+  await page.locator('#toSuggest').getByText('虹桥2号航站楼（市域）', { exact: true }).click();
+  await expect(result.locator('.fare-big')).toHaveText('11元');
+  await expect(result.locator('.fm-tag')).toHaveText('市域线');
+  await expect(result.locator('.jny-chip')).toHaveText(['市域机场线']);
+  await expect(result.locator('.jny-hops')).toHaveText(['3 站']);
 });

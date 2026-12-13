@@ -6,7 +6,8 @@ import { gunzipSync } from 'node:zlib';
 import { decodeRouteBlock } from '../../src/data/route-pack.ts';
 
 const officialData = new URL('../../data/official/', import.meta.url);
-const originCount = 417;
+const originCount = 419;
+const unopenedSuburbanHoles = new Set(['339→418', '339→419', '407→418', '407→419']);
 const blockSize = 16;
 
 async function readStations() {
@@ -37,8 +38,8 @@ async function readBlock(first, stations) {
 test('the complete station dictionary and map geometry match the official JSON', async () => {
   const stations = await readStations();
   const geometry = await readGeometry();
-  assert.equal(stations.order.length, 418);
-  assert.equal(sha256(canonicalJson(stations)), 'K6Q1QA0d6kAY-_WZ3OcZ_D9k3-4kUFwD4tpPBuW1HIU', 'stations.json');
+  assert.equal(stations.order.length, 420);
+  assert.equal(sha256(canonicalJson(stations)), 'VmmGCZJCmax-ExPKD1NeD3Ff__WmM6m_7nQjrLlsTHk', 'stations.json');
   assert.equal(sha256(canonicalJson(geometry)), 'MPicInUsvx8DWmT7qSdfItFcHHzkWJigtfQQt3UqWRw', 'map_geo.json');
 });
 
@@ -54,7 +55,7 @@ test('a reverse trip has no second stored record; the slower first recommendatio
   });
 });
 
-test('all 87,153 decoded pairs reproduce the 417 legacy shards and the complete dataset fingerprint', async () => {
+test('all 87,986 decoded pairs reproduce the 419 legacy shards and the complete dataset fingerprint', async () => {
   const [stations, geometry, fixture] = await Promise.all([
     readStations(), readGeometry(),
     readFile(new URL('./legacy-route-shards.sha256', import.meta.url), 'utf8'),
@@ -76,6 +77,10 @@ test('all 87,153 decoded pairs reproduce the 417 legacy shards and the complete 
       assert.equal(block.pair(from, from), null, `unexpected self-pair ${from}`);
       for (let to = from + 1; to < stations.order.length; to++) {
         const pair = block.pair(from, to);
+        if (unopenedSuburbanHoles.has(`${from}→${to}`)) {
+          assert.equal(pair, null, `expected unopened hole ${from}→${to} in ${first}.bin`);
+          continue;
+        }
         assert.ok(pair, `missing ${from}→${to} in ${first}.bin`);
         shard[to] = pair;
         pairCount++;
@@ -86,7 +91,7 @@ test('all 87,153 decoded pairs reproduce the 417 legacy shards and the complete 
     }
   }
 
-  assert.equal(pairCount, 87_153);
-  assert.equal(dataset.update(']').digest('base64url'), 'bCVSoN3M_vzXm2CmSjwOkJMrV594GYVsXAaHd9EbDXM',
-    'SHA-256 of canonical [stations, map_geo, paths/0, …, paths/416]');
+  assert.equal(pairCount, 87_986);
+  assert.equal(dataset.update(']').digest('base64url'), 'qU7nTeP4KN9aXi_29-9piYNyWg1Y2gReEkGEhxIw-q8',
+    'SHA-256 of canonical [stations, map_geo, paths/0, …, paths/418]');
 });

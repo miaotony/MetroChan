@@ -11,6 +11,7 @@ export interface SuburbanMapLine {
   kind: 'suburban' | 'railway';
   color?: string;
   stations?: string[];
+  independent?: string[];
   py?: Record<string, [string, string]>;
   seg?: Record<string, string>;
   base?: string[];
@@ -64,10 +65,26 @@ export function mergeSuburbanMap(geometry: MapGeometry, overlay: SuburbanMapOver
   return { st, base: geometry.base, seg, extra };
 }
 
+export interface OfficialRouteOption {
+  name: string;
+  desc: string;
+  min: number;
+  tr: number;
+}
+
+export interface OfficialRouteGroup {
+  n: string;
+  p?: number;
+  dt?: number;
+  sy?: number;
+  opts: OfficialRouteOption[];
+}
+
 export interface OfficialPair {
   p: number;
   lt: string;
-  r: { n: string; opts: { name: string; desc: string; min: number; tr: number }[] }[];
+  sp?: number;
+  r: OfficialRouteGroup[];
 }
 
 export function createOfficialData(

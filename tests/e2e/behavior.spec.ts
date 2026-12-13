@@ -231,7 +231,7 @@ test('suburban airport line routes hide metro-only comparisons and restore them 
   await result.getByRole('button', { name: '普通出行（1 次换乘）', exact: true }).click();
   await expect(result.locator('.fm-1')).toHaveText('官方实测票价');
   await expect(result.locator('.fm-tag')).toHaveCount(0);
-  await expect(result.locator('.fm-2')).toContainText('约 39 分钟 · 换乘 1 次 · 计价里程约 16.4 公里');
+  await expect(result.locator('.fm-2')).toContainText('约 36 分钟 · 换乘 1 次 · 计价里程约 16.4 公里');
   await expect(result.locator('.jny-chip')).toHaveText(['9号线', '15号线']);
   await expect(result.locator('.jny-hops')).toHaveText(['5 站', '6 站']);
   await expect(result.locator('.card .price')).toHaveText(['5元', '7元']);
@@ -271,4 +271,41 @@ test('suburban stations work via deep link, pinyin search and line picker', asyn
   const leg = result.getByRole('button', { name: /途经站/ });
   await leg.click();
   await expect(leg.locator('.jny-stations')).toHaveText('三林南 · 康桥东 · 上海国际旅游度假区');
+});
+
+test('suburban independent airport platforms support direct trips, split-time fare tiers and out-of-station transfer notes', async ({ page }) => {
+  await page.goto('./');
+  const result = page.locator('#routeResult');
+  const costSection = page.locator('#panel-s2s').getByRole('heading', { name: /月度通勤成本估算/ });
+
+  await selectStation(page, 'from', '三林南');
+  await selectStation(page, 'to', '虹桥2号航站楼（市域）');
+  await expect(result.locator('.plan-btn')).toHaveText(['快速出行', '普通出行（3 次换乘）']);
+  await expect(result.locator('.fare-big')).toHaveText('11元');
+  await expect(result.locator('.fm-tag')).toHaveText('市域线');
+  await expect(result.locator('.fm-2')).toHaveText('约 30 分钟 · 无需换乘');
+  await expect(result.locator('.jny-chip')).toHaveText(['市域机场线']);
+  await expect(result.locator('.jny-hops')).toHaveText(['3 站']);
+  await expect(result.locator('.route-note')).toContainText('以 56 分钟为界');
+
+  await result.getByRole('button', { name: '普通出行（3 次换乘）', exact: true }).click();
+  await expect(result.locator('.fm-tag')).toHaveText('城轨 + 市域联程');
+  await expect(result.locator('.fm-2')).toContainText('城轨 7 元 + 市域 4 元');
+
+  await selectStation(page, 'from', '醉白池');
+  await selectStation(page, 'to', '三林南');
+  await expect(result.locator('.plan-btn')).toHaveText(['快速出行 · 17元（1 次换乘）', '普通出行 · 12元（2 次换乘）']);
+  await expect(result.locator('.fare-big')).toHaveText('17元');
+  await expect(result.locator('.fm-2')).toContainText('城轨 8 元 + 市域 9 元');
+  await expect(result.locator('.route-note')).toContainText('以 78 分钟为界');
+
+  await result.getByRole('button', { name: '普通出行 · 12元（2 次换乘）', exact: true }).click();
+  await expect(result.locator('.fare-big')).toHaveText('12元');
+  await expect(result.locator('.fm-2')).toContainText('城轨 10 元 + 市域 2 元');
+
+  await selectStation(page, 'from', '虹桥2号航站楼');
+  await selectStation(page, 'to', '虹桥2号航站楼（市域）');
+  await expect(result.locator('.route-note')).toContainText('站外换乘');
+  await expect(result.locator('.fare-big')).toHaveCount(0);
+  await expect(costSection).toBeHidden();
 });

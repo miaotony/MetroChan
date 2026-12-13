@@ -6,10 +6,17 @@ export const LINE_ORDER = ['1号线','2号线','3号线','4号线','5号线','6�
 
 export const SUBURBAN_MAP = suburbanOverlay as unknown as SuburbanMapOverlay;
 
+export const SUBURBAN_SUFFIX = '（市域）';
+
+export function baseStationName(name: string): string {
+  return name.endsWith(SUBURBAN_SUFFIX) ? name.slice(0, -SUBURBAN_SUFFIX.length) : name;
+}
+
 export interface SuburbanLineSpec {
   name: string;
   color: string;
   stations: readonly string[];
+  independent: readonly string[];
   py: Record<string, [string, string]>;
 }
 
@@ -21,6 +28,7 @@ export const SUBURBAN_LINES: Record<string, SuburbanLineSpec> = Object.fromEntri
       name: line.name,
       color: line.color ?? '#888889',
       stations: line.stations,
+      independent: line.independent ?? [],
       py: line.py ?? {},
     }]),
 );
@@ -29,4 +37,9 @@ export const SUBURBAN_ORDER = Object.keys(SUBURBAN_LINES);
 
 export function isSuburbanLine(line: string): boolean {
   return Object.hasOwn(SUBURBAN_LINES, line);
+}
+
+export function suburbanStationKey(line: string, name: string): string {
+  const base = baseStationName(name);
+  return SUBURBAN_LINES[line]?.independent.includes(base) ? `${base}${SUBURBAN_SUFFIX}` : base;
 }
