@@ -14,6 +14,31 @@ test('reachability tab maps official 4-yuan boundaries, compares bus transfer vs
   await expect(map).toBeVisible();
   await expect(map.locator('circle.limit[data-st="上海南站"]')).toBeVisible();
 
+  // Fullscreen map viewer shows station names for origin, boundary, and reachable stops, and keeps them on zoom
+  await panel.getByRole('button', { name: '放大可达线路图' }).click();
+  const viewer = page.locator('.mapv');
+  await expect(viewer).toBeVisible();
+  const midToggle = viewer.getByRole('button', { name: '显示沿途站点' });
+  await expect(midToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewer.locator('.mlabels text.flag', { hasText: /^莘庄$/ })).toBeVisible();
+  await expect(viewer.locator('.mlabels text.limit', { hasText: /^上海南站$/ })).toBeVisible();
+  await expect(viewer.locator('.mlabels text', { hasText: /^莲花路$/ })).toBeVisible();
+
+  await midToggle.click();
+  await expect(midToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(viewer.locator('.mlabels text', { hasText: /^莲花路$/ })).toBeHidden();
+  await expect(viewer.locator('.mlabels text.flag', { hasText: /^莘庄$/ })).toBeVisible();
+  await expect(viewer.locator('.mlabels text.limit', { hasText: /^上海南站$/ })).toBeVisible();
+
+  await midToggle.click();
+  await expect(midToggle).toHaveAttribute('aria-pressed', 'true');
+  await viewer.getByRole('button', { name: '放大', exact: true }).click();
+  await viewer.getByRole('button', { name: '放大', exact: true }).click();
+  await expect(viewer.locator('.mlabels text.flag', { hasText: /^莘庄$/ })).toBeVisible();
+  await expect(viewer.locator('.mlabels text', { hasText: /^莲花路$/ })).toBeVisible();
+  await viewer.getByRole('button', { name: '关闭' }).click();
+  await expect(viewer).toBeHidden();
+
   // Bus transfer math: 4-yuan metro + 2-yuan bus * 44 rides = ¥211.4 with card vs ¥298.0 with 45-ride pass
   const busSection = panel.locator('#reachBusResult');
   await expect(busSection).toContainText('¥ 211.4');

@@ -167,7 +167,7 @@ export function renderReachMap(
       const radius = (station.isTransfer ? 3.8 : 2.9) * scale;
       const stroke = (station.isTransfer ? 1.7 : 1.3) * scale;
       const circleMarkup = `<circle class="mstop ${kindClass}${selClass}" data-st="${esc(station.name)}" cx="${cx}" cy="${cy}" r="${radius.toFixed(2)}" stroke-width="${stroke.toFixed(2)}"><title>${title}</title></circle>`;
-      if (selected) {
+      if (selected || station.isTransfer) {
         keyStops += circleMarkup;
       } else {
         midStops += circleMarkup;
@@ -319,8 +319,6 @@ export function wireReachMap(
     event.stopPropagation();
     const cloneSource = svg.cloneNode(true) as SVGSVGElement;
     cloneSource.querySelector('.rbeyond-layer')?.remove();
-    const mids = cloneSource.querySelector<SVGGElement>('.mids');
-    if (mids) mids.style.display = 'none';
     openMapViewer(cloneSource, geo.st);
   });
   svg.addEventListener('click', event => {

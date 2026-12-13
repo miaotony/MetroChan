@@ -43,10 +43,12 @@ html[data-theme="dark"]{--lim-bg:#332611;--lim-ink:#fbbf24}
 .reach-map .mstop.limit,.mapv .mstop.limit{stroke:var(--lim-ink);fill:var(--lim-bg);stroke-width:2.3}
 .reach-map .mstop.rbeyond{stroke:var(--mapline);fill:var(--map-bg);opacity:.75}
 .reach-map .mstop.rold-stop{stroke:var(--lim-ink);fill:var(--map-bg);stroke-dasharray:2 1.5}
-.reach-map .mstop.sel{stroke:var(--blue) !important;fill:var(--blue-bg) !important;stroke-width:3 !important}
+.reach-map .mstop.sel,.mapv .mstop.sel{stroke:var(--blue)!important;fill:var(--blue-bg)!important;stroke-width:3!important}
 .reach-map .rlab.limit{fill:var(--ink);font-weight:700}
 .reach-map .rlab.hub{fill:var(--muted);font-weight:600}
 .reach-map .rlab.sel{fill:var(--blue);font-weight:800}
+.mapv .mlabels text.flag{fill:var(--red);font-weight:800}
+.mapv .mlabels text.limit{font-weight:700}
 
 .reach-sel{margin-top:12px;padding:12px 14px;border-radius:11px;border:1px solid var(--blue-line);background:var(--blue-bg);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .reach-sel[hidden]{display:none}

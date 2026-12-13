@@ -35,9 +35,7 @@ function esc(text: string): string {
 }
 
 function fmtMoney(value: number): string {
-  return Number.isInteger(Math.round(value * 10) / 10)
-    ? value.toFixed(1)
-    : (Math.round(value * 10) / 10).toFixed(1);
+  return (Math.round(value * 10) / 10).toFixed(1);
 }
 
 function fmtUnit(value: number): string {

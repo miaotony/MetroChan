@@ -14,9 +14,9 @@ function parseBox(value: string): Box {
 
 function stationNames(svg: SVGSVGElement, selector: string): Set<string> {
   const names = new Set<string>();
-  for (const stop of svg.querySelectorAll(selector)) {
-    const title = stop.querySelector('title');
-    if (title) names.add(title.textContent ?? '');
+  for (const stop of svg.querySelectorAll<SVGElement>(selector)) {
+    const name = stop.dataset.st || stop.querySelector('title')?.textContent;
+    if (name) names.add(name);
   }
   return names;
 }
@@ -54,7 +54,8 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
     networkLayer.appendChild(circle);
 
     const element = document.createElementNS(svgNamespace, 'text');
-    element.setAttribute('class', 'mlab' + (transfer ? ' tr' : ''));
+    const roleClass = flags.has(name) ? ' flag' : limits.has(name) ? ' limit' : transfer ? ' tr' : '';
+    element.setAttribute('class', 'mlab' + roleClass);
     element.setAttribute('text-anchor', 'start');
     element.setAttribute('dominant-baseline', 'middle');
     element.textContent = name;
@@ -67,6 +68,7 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
   svg.insertBefore(networkLayer, firstStopLayer ?? null);
   svg.appendChild(labelLayer);
   const dots = svg.querySelectorAll<SVGCircleElement>('circle.mstop');
+  const halos = svg.querySelectorAll<SVGCircleElement>('circle.rhalo-origin, circle.rhalo-limit');
 
   function layout(view: Box, width: number, height: number, showMid: boolean, showNet: boolean): void {
     const unitsPerPixel = view[2] / width;
@@ -74,6 +76,10 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
       const [radius, strokeWidth] = dotSize(dot);
       dot.setAttribute('r', (radius * unitsPerPixel).toFixed(2));
       dot.setAttribute('stroke-width', (strokeWidth * unitsPerPixel).toFixed(2));
+    }
+    for (const halo of halos) {
+      const radius = halo.classList.contains('rhalo-origin') ? 11.5 : 9;
+      halo.setAttribute('r', (radius * unitsPerPixel).toFixed(2));
     }
 
     const fontSize = width < 620 ? 10 : 11;
@@ -84,8 +90,8 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
     function priority(label: Label): number {
       if (flags.has(label.name)) return 0;
       if (limits.has(label.name)) return 1;
-      if (showMid && route.has(label.name)) return 2;
-      return label.transfer ? 3 : 4;
+      if (showMid && route.has(label.name)) return label.transfer ? 2 : 3;
+      return label.transfer ? 4 : 5;
     }
     for (const { name, point, element } of [...labels].sort((first, second) => priority(first) - priority(second))) {
       const screenX = (point[0] - view[0]) * scaleX;
@@ -127,6 +133,7 @@ function createStationLayers(svg: SVGSVGElement, coordinates: MapGeometry['st'])
       element.setAttribute('x', (view[0] + (left + padding) / scaleX).toFixed(2));
       element.setAttribute('y', (view[1] + (top + boxHeight / 2) / scaleY).toFixed(2));
       element.setAttribute('font-size', (fontSize * unitsPerPixel).toFixed(2));
+      element.style.strokeWidth = `${(fontSize * unitsPerPixel * 0.3).toFixed(2)}px`;
       element.style.display = '';
     }
   }
@@ -139,6 +146,8 @@ export function openMapViewer(srcSvg: SVGSVGElement, coordinates: MapGeometry['s
   const fullBounds = srcSvg.getAttribute('data-full') || '0 0 1000 1400';
   const fullBox = parseBox(fullBounds);
   const routeBox = parseBox(srcSvg.getAttribute('viewBox') ?? fullBounds);
+  const midsGroup = full.querySelector<SVGGElement>('.mids');
+  const initialMid = Boolean(midsGroup && midsGroup.style.display !== 'none');
   full.removeAttribute('preserveAspectRatio');
   full.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
@@ -148,7 +157,7 @@ export function openMapViewer(srcSvg: SVGSVGElement, coordinates: MapGeometry['s
     + '<button type="button" class="mapv-btn" data-z="in" aria-label="放大">＋</button>'
     + '<button type="button" class="mapv-btn" data-z="out" aria-label="缩小">－</button>'
     + '<button type="button" class="mapv-btn" data-z="fit" aria-label="全图">全图</button>'
-    + '<button type="button" class="mapv-btn mapv-mid" aria-pressed="false" aria-label="显示沿途站点">沿途站点</button>'
+    + `<button type="button" class="mapv-btn mapv-mid${initialMid ? ' on' : ''}" aria-pressed="${initialMid}" aria-label="显示沿途站点">沿途站点</button>`
     + '<button type="button" class="mapv-btn mapv-net" aria-pressed="false" aria-label="显示全网站点">全网站点</button>'
     + '<button type="button" class="mapv-close" aria-label="关闭">×</button></div>'
     + '<div class="mapv-stage"></div>';
