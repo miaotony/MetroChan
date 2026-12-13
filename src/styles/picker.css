@@ -22,5 +22,5 @@
 .pick-dots{display:inline-flex;gap:2px;width:34px;flex:none;align-items:center}
 .pick-dot1{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
 .pick-dot1.sub{background:transparent;border:1.6px solid var(--c,#888889)}
-.pick-sub{flex:none;margin-left:auto;max-width:48%;text-align:right;font-size:11px;color:#b0aca6;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-sub{flex:0 99 auto;min-width:0;margin-left:auto;max-width:36%;text-align:right;font-size:11px;color:#b0aca6;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick-empty{padding:10px 8px;font-size:12.5px;color:#999}

@@ -11,7 +11,8 @@ export function cleanRouteStation(name: string): string {
 
 type Option = [name: string, template: number, transfers: number];
 type Group = [name: string, ...options: Option[]];
-type Profile = [lineType: string, ...groups: Group[]];
+type LineTypeHead = string | [lineType: string, sy: number];
+type Profile = [lineType: LineTypeHead, ...groups: Group[]];
 type GroupExtra = [p: number, dt: number, sy: number];
 type PairExtra = [splitMinutes: number, ...groups: (GroupExtra | 0)[]];
 
@@ -63,7 +64,9 @@ export function decodeRouteBlock(bytes: Uint8Array, stations: readonly string[])
     const id = profileIds[cell];
     if (!id) return null;
     let minute = minuteStarts[cell];
-    const [lt, ...groups] = profiles[id - 1];
+    const [rawLt, ...groups] = profiles[id - 1];
+    const lt = typeof rawLt === 'string' ? rawLt : rawLt[0];
+    const inlineSy = typeof rawLt === 'string' ? -1 : rawLt[1];
     const extra = extras?.[cell];
     const sp = extra && extra[0] > 0 ? extra[0] : undefined;
     const r: OfficialRouteGroup[] = groups.map(([n, ...options], groupIndex) => {
@@ -73,6 +76,9 @@ export function decodeRouteBlock(bytes: Uint8Array, stations: readonly string[])
         if (groupExtra[0] >= 0) meta.p = groupExtra[0];
         if (groupExtra[1] >= 0) meta.dt = groupExtra[1];
         if (groupExtra[2] >= 0) meta.sy = groupExtra[2];
+      } else if (!extra && groupIndex === 0 && inlineSy >= 0) {
+        meta.dt = fares[cell] - inlineSy;
+        meta.sy = inlineSy;
       }
       return {
         n,

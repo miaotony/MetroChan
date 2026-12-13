@@ -251,6 +251,7 @@ test('suburban stations work via deep link, pinyin search and line picker', asyn
   await expect(page.locator('#toSelPick .pick-btn')).toHaveText('康桥东');
   await expect(result.locator('.fare-big')).toHaveText('14元');
   await expect(result.locator('.fm-tag')).toHaveText('城轨 + 市域联程');
+  await expect(result.locator('.fm-2')).toContainText('城轨 6 元 + 市域 8 元');
   await expect(result.locator('.route-note')).toContainText('自然月满 90 元后 9 折累计');
   await expect(result.locator('.jny-chip')).toHaveText(['1号线', '15号线', '市域机场线']);
   await expect(result.locator('.jny-hops')).toHaveText(['8 站', '4 站', '2 站']);
@@ -308,4 +309,13 @@ test('suburban independent airport platforms support direct trips, split-time fa
   await expect(result.locator('.route-note')).toContainText('站外换乘');
   await expect(result.locator('.fare-big')).toHaveCount(0);
   await expect(costSection).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await selectStation(page, 'from', '浦航路');
+  await selectStation(page, 'to', '浦东1号2号航站楼（市域）');
+  await expect(result.locator('.fare-big')).toHaveText('25元');
+  await expect(result.locator('.fm-2')).toContainText('城轨 8 元 + 市域 17 元');
+  await expect(result.locator('.jny-chip')).toHaveText(['浦江线', '8号线', '9号线', '市域机场线']);
+  expect(await page.locator('#toLinePick .pick-btn .pick-text').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
+  expect(await page.locator('#toSelPick .pick-btn .pick-text').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
 });

@@ -46,7 +46,12 @@ function encodeRows(stations, first, rows) {
         last[option++] = min;
         return [name, templates.intern(pattern), tr];
       })]);
-      const hasGroupExtra = route.r.some(group => group.p !== undefined || group.dt !== undefined || group.sy !== undefined);
+      const g0 = route.r[0];
+      const inlineSy = route.sp === undefined && route.r.length === 1
+        && g0?.p === undefined && g0?.dt !== undefined && g0?.sy !== undefined && g0.dt + g0.sy === route.p
+        ? g0.sy : -1;
+      const hasGroupExtra = inlineSy < 0
+        && route.r.some(group => group.p !== undefined || group.dt !== undefined || group.sy !== undefined);
       if (route.sp !== undefined || hasGroupExtra) {
         extras[currentCell] = [
           route.sp ?? 0,
@@ -54,7 +59,7 @@ function encodeRows(stations, first, rows) {
             ? [group.p ?? -1, group.dt ?? -1, group.sy ?? -1] : 0),
         ];
       }
-      profileIds.push(1 + profiles.intern([route.lt, ...groups]));
+      profileIds.push(1 + profiles.intern([inlineSy >= 0 ? [route.lt, inlineSy] : route.lt, ...groups]));
       fares.push(route.p);
     }
   }

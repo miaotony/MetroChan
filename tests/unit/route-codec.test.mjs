@@ -27,8 +27,11 @@ test('pack and unpack preserve unusual names, literal placeholders, option order
   const sameBaseRoute = {
     p: 9, lt: 'MIXED', r: [{ n: '普通出行', dt: 7, sy: 2, opts: [{ name: '推荐一', desc: '2号线新站至新站。', min: 45, tr: 1 }] }],
   };
+  const colonLtRoute = {
+    p: 11, lt: 'MIXED:CUSTOM', r: [{ n: '普通出行', dt: 5, sy: 6, opts: [{ name: '推荐一', desc: '1号线新站至南。', min: 33, tr: 0 }] }],
+  };
   const rows = [
-    { 1: route('新站至新站东，原路至新站。'), 2: route('$& 从新站到 $&'), 4: sameBaseRoute },
+    { 1: route('新站至新站东，原路至新站。'), 2: route('$& 从新站到 $&'), 3: colonLtRoute, 4: sameBaseRoute },
     { 5: splitRoute },
     { 3: route('未知格式') },
     {},

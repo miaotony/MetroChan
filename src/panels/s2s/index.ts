@@ -133,7 +133,7 @@ export function initStations() {
         : '';
       const footer = showMetroMetrics
         ? '<div class="fare-foot"><span>里程按公开站间距推算最短路径 · 老方案（2005 版）票价按旧规则与站间距推算，可能与实际扣费有差异，仅供参考</span></div>'
-        : '<div class="route-note">市域线执行独立计价（不适用城轨阶梯里程与 35/45/60/90 次轨道交通计次票，已隐藏老方案对比与月度计次票表）；同一支付渠道乘车纳入自然月满 90 元后 9 折累计'
+        : '<div class="route-note">市域线执行独立计价（不适用城轨阶梯里程与 35/45/60/90 次轨道交通计次票，已隐藏老方案对比与月度计次票表；市域段另有 20 次 7 折市域计次票）；同一支付渠道乘车纳入自然月满 90 元后 9 折累计'
           + (splitMinutes ? `；本区间按进出站用时（以 ${splitMinutes} 分钟为界）区分快速出行与普通出行票价。` : '。')
           + '</div>';
       result.innerHTML = `<div class="fare-head"><div class="fare-big">${formatFare(activeFare)}<span class="u">元</span></div>`

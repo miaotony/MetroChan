@@ -92,6 +92,6 @@ test('all 87,986 decoded pairs reproduce the 419 legacy shards and the complete 
   }
 
   assert.equal(pairCount, 87_986);
-  assert.equal(dataset.update(']').digest('base64url'), 'qU7nTeP4KN9aXi_29-9piYNyWg1Y2gReEkGEhxIw-q8',
+  assert.equal(dataset.update(']').digest('base64url'), 'TwnN0hJPhw11ImBkmhrkCX9e6zB67SfohuAxsAXmQmA',
     'SHA-256 of canonical [stations, map_geo, paths/0, …, paths/418]');
 });
