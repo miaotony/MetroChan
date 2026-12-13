@@ -52,12 +52,14 @@ export function initNavigation(): void {
     const hash = location.hash.slice(1);
     const params = new URLSearchParams(location.search);
     const legacyDistance = !hash && params.has('km') && !params.has('from') && !params.has('to');
-    showTab(isTab(hash) ? hash : legacyDistance ? 'dist' : 's2s');
+    const reachDeepLink = !hash && params.has('reach');
+    showTab(isTab(hash) ? hash : reachDeepLink ? 'reach' : legacyDistance ? 'dist' : 's2s');
   }
   restoreTab();
   window.addEventListener('hashchange', restoreTab);
 
   restoreOnLoad(query => {
+    if (currentTab() === 'reach') return;
     const km = Number.parseFloat(query.get('km') ?? '');
     if (Number.isNaN(km) || km < 1) return;
     const input = distanceInput(currentTab());

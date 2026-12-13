@@ -2,10 +2,9 @@ import {
   analyzeReachability,
   clampReachFare,
   compareTransitPay,
-  MAX_REACH_FARE,
-  MIN_REACH_FARE,
   type ReachAnalysis,
 } from '../../core/reach.ts';
+import type { ReachConfig } from '../../core/reach-codec.ts';
 import { LINE_COLORS } from '../../data/lines.ts';
 import { METRO_DATA } from '../../data/network.ts';
 import type { MapGeometry } from '../../data/official.ts';
@@ -13,25 +12,15 @@ import { loadGeometry, officialFaresFrom } from '../../data/packed-assets.ts';
 import { byId } from '../../ui/dom.ts';
 import { onTabChange } from '../../ui/navigation.ts';
 import { createEndpoint } from '../s2s/picker.ts';
-import { fitReachMapLabels, renderReachMap, wireReachMap } from './map.ts';
+import { esc, fitReachMapLabels, renderReachMap, wireReachMap } from './map.ts';
 
-export interface ReachState {
-  from: string;
-  maxFare: number;
-  busEnabled: boolean;
-  busFare: number;
-  rides: number;
-  useDiscount: boolean;
-  showOld: boolean;
+export interface ReachState extends ReachConfig {
+  readonly from: string;
 }
 
 export interface ReachController {
   get(): ReachState;
   set(next: Partial<ReachState>): void;
-}
-
-function esc(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
 function fmtMoney(value: number): string {
@@ -45,7 +34,7 @@ function fmtUnit(value: number): string {
 
 function lineDotsMarkup(lines: readonly string[]): string {
   return lines.map(line =>
-    `<span class="ln-dot" style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${LINE_COLORS[line] || '#888'}" title="${esc(line)}"></span>`,
+    `<i class="ln-dot" style="background:${LINE_COLORS[line] || '#888'}" title="${esc(line)}"></i>`,
   ).join('');
 }
 
@@ -445,12 +434,13 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
         rides: rides(),
         useDiscount: discountInput.checked,
         showOld: showOldInput.checked,
+        onlyHub: onlyHubInput.checked,
       };
     },
     set(next) {
       let needFetch = false;
       if (next.maxFare !== undefined) {
-        const clamped = Math.min(MAX_REACH_FARE, Math.max(MIN_REACH_FARE, Math.round(next.maxFare)));
+        const clamped = clampReachFare(next.maxFare);
         if (clamped !== maxFare()) {
           syncFareControls(clamped);
           needFetch = true;
@@ -464,6 +454,8 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
       }
       if (next.useDiscount !== undefined) discountInput.checked = next.useDiscount;
       if (next.showOld !== undefined) showOldInput.checked = next.showOld;
+      if (next.onlyHub !== undefined) onlyHubInput.checked = next.onlyHub;
+      syncBusControls();
       if (next.from && Object.hasOwn(METRO_DATA.stations, next.from) && next.from !== originPicker.get()) {
         originPicker.set(next.from);
         return;

@@ -65,6 +65,9 @@ test('reachability tab maps official 4-yuan boundaries, compares bus transfer vs
 
 test('s2s border-station saver tip and reach share deep links round-trip cleanly', async ({ page }) => {
   await page.goto('./?from=莘庄&to=漕宝路#s2s');
+  const directory = new URL(page.url());
+  directory.search = '';
+  directory.hash = '';
   const tip = page.locator('#routeResult .reach-tip');
   await expect(tip).toContainText('提前 1 站在上海南站出站仅 4 元');
   await tip.getByRole('button', { name: /查看 4 元可达圈/ }).click();
@@ -78,18 +81,26 @@ test('s2s border-station saver tip and reach share deep links round-trip cleanly
   await page.locator('#reachFareChips').getByRole('button', { name: '5 元', exact: true }).click();
   await page.locator('#reachBusOn').uncheck();
   await page.locator('#reachRideChips').getByRole('button', { name: '60 次', exact: true }).click();
+  await page.locator('#reachDiscount').uncheck();
+  await page.locator('#reachShowOld').check();
+  await page.locator('#reachOnlyHub').check();
 
   await page.locator('#qrBtn').click();
   const dialog = page.getByRole('dialog', { name: '二维码分享' });
+  await expect(dialog.locator('.qr-opt')).toContainText('带上出发站、票价上限和换乘设置');
   const shared = new URL(await dialog.locator('.qr-url').innerText());
   expect(shared.hash).toBe('#reach');
   expect(Object.fromEntries(shared.searchParams)).toEqual({
     from: '人民广场',
-    max: '5',
-    bus: '0',
-    rides: '60',
+    reach: '1.5.b0.r60.d0.o1.h1',
   });
   await dialog.getByRole('button', { name: '关闭' }).click();
+
+  await page.locator('#shareWithParams').uncheck();
+  await page.locator('#qrBtn').click();
+  await expect(dialog.locator('.qr-url')).toHaveText(new URL('#reach', directory).href);
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await page.locator('#shareWithParams').check();
 
   await page.goto(`./${shared.search}${shared.hash}`);
   await expect(page.locator('#panel-reach')).toBeVisible();
@@ -97,4 +108,15 @@ test('s2s border-station saver tip and reach share deep links round-trip cleanly
   await expect(page.locator('#reachFareNum')).toHaveValue('5');
   await expect(page.locator('#reachBusOn')).not.toBeChecked();
   await expect(page.locator('#reachRides')).toHaveValue('60');
+  await expect(page.locator('#reachDiscount')).not.toBeChecked();
+  await expect(page.locator('#reachShowOld')).toBeChecked();
+  await expect(page.locator('#reachOnlyHub')).toBeChecked();
+
+  // Hashless reach=... deep link also opens #panel-reach directly
+  await page.goto('./?from=徐家汇&reach=1.4.b1.r22');
+  await expect(page.locator('#panel-reach')).toBeVisible();
+  await expect(page.locator('#reachFromSelPick button')).toHaveText('徐家汇');
+  await expect(page.locator('#reachFareNum')).toHaveValue('4');
+  await expect(page.locator('#reachBusFareGroup button[data-bus-fare="1"]')).toHaveClass(/on/);
+  await expect(page.locator('#reachRides')).toHaveValue('22');
 });

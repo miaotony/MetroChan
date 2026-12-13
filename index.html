@@ -185,55 +185,16 @@
 
   <!-- Tab: 同价可达 -->
   <div class="panel" id="panel-reach">
-    <section><div class="reach-box">
-      <div class="reach-top">
-        <div class="s2s-endpoint">
-          <div class="ep-title">出发站</div>
-          <div class="ep-search"><input type="text" id="reachFromSearch" placeholder="搜索出发站：汉字 / 拼音 / 首字母，如 xz" autocomplete="off"><div class="suggest" id="reachFromSuggest"></div></div>
-          <div class="ep-selects"><div class="picker" id="reachFromLinePick"></div><div class="picker" id="reachFromSelPick"></div></div>
-          <div class="s2s-presets" id="reachOriginPresets">
-            <button type="button" data-origin="莘庄">莘庄</button><button type="button" data-origin="人民广场">人民广场</button><button type="button" data-origin="徐家汇">徐家汇</button><button type="button" data-origin="虹桥火车站">虹桥火车站</button><button type="button" data-origin="世纪大道">世纪大道</button><button type="button" data-origin="五角场">五角场</button>
-          </div>
-        </div>
-        <div class="reach-budget">
-          <div class="ep-title">单程地铁票价上限</div>
-          <div class="reach-fare-row">
-            <div class="reach-step"><button type="button" id="reachFareDec" aria-label="减少 1 元">−</button><input type="number" id="reachFareNum" min="3" max="15" value="4" aria-label="票价上限（元）"><button type="button" id="reachFareInc" aria-label="增加 1 元">＋</button></div>
-            <span class="reach-unit">元以内可达（官方实测口径）</span>
-          </div>
-          <div class="ride-chips" id="reachFareChips">
-            <button type="button" data-fare="3">3 元 · 起步</button><button type="button" data-fare="4" class="on">4 元 · 省钱常用</button><button type="button" data-fare="5">5 元</button><button type="button" data-fare="6">6 元</button><button type="button" data-fare="7">7 元</button><button type="button" data-fare="8">8 元</button>
-          </div>
-          <div class="reach-opts"><label class="toggle"><input type="checkbox" id="reachShowOld"> 叠加老方案（2005 版）同票价范围</label></div>
-        </div>
-      </div>
-      <div class="reach-kpis" id="reachKpis"></div>
-      <div id="reachMapWrap"></div>
-      <div class="reach-sel" id="reachSelected" hidden></div>
+    <section><div class="reach-box"><div class="reach-top">
+      <div class="s2s-endpoint"><div class="ep-title">出发站</div><div class="ep-search"><input type="text" id="reachFromSearch" placeholder="搜索出发站：汉字 / 拼音 / 首字母，如 xz" autocomplete="off"><div class="suggest" id="reachFromSuggest"></div></div><div class="ep-selects"><div class="picker" id="reachFromLinePick"></div><div class="picker" id="reachFromSelPick"></div></div><div class="s2s-presets" id="reachOriginPresets"><button type="button" data-origin="莘庄">莘庄</button><button type="button" data-origin="人民广场">人民广场</button><button type="button" data-origin="徐家汇">徐家汇</button><button type="button" data-origin="虹桥火车站">虹桥火车站</button><button type="button" data-origin="世纪大道">世纪大道</button><button type="button" data-origin="五角场">五角场</button></div></div>
+      <div class="reach-budget"><div class="ep-title">单程地铁票价上限</div><div class="reach-fare-row"><div class="reach-step"><button type="button" id="reachFareDec" aria-label="减少 1 元">−</button><input type="number" id="reachFareNum" min="3" max="15" value="4" aria-label="票价上限（元）"><button type="button" id="reachFareInc" aria-label="增加 1 元">＋</button></div><span class="reach-unit">元以内可达（官方实测口径）</span></div><div class="ride-chips" id="reachFareChips"><button type="button" data-fare="3">3 元 · 起步</button><button type="button" data-fare="4" class="on">4 元 · 省钱常用</button><button type="button" data-fare="5">5 元</button><button type="button" data-fare="6">6 元</button><button type="button" data-fare="7">7 元</button><button type="button" data-fare="8">8 元</button></div><div class="reach-opts"><label class="toggle"><input type="checkbox" id="reachShowOld"> 叠加老方案（2005 版）同票价范围</label></div></div>
+    </div><div class="reach-kpis" id="reachKpis"></div><div id="reachMapWrap"></div><div class="reach-sel" id="reachSelected" hidden></div></div></section>
+    <section><h2>地铁 + 公交换乘省钱测算 <span class="tag">刷卡优惠 vs 计次票</span></h2><div class="bus-box">
+      <div class="bus-controls"><label class="toggle"><input type="checkbox" id="reachBusOn" checked> 出站 120 分钟内换乘公交</label><div class="bus-grp ride-chips" id="reachBusFareGroup" role="group" aria-label="衔接公交原价" style="margin:0"><span class="km-label">公交原价</span><button type="button" data-bus-fare="1">1 元</button><button type="button" class="on" data-bus-fare="2">2 元（常规）</button></div><div class="bus-grp"><label class="km-label" for="reachRides">每月乘坐</label><input type="number" id="reachRides" min="1" max="200" value="44"><span class="km-label">次</span></div><div class="ride-chips" id="reachRideChips" style="margin:0"><button type="button" data-rides="22">22 次</button><button type="button" data-rides="44" class="on">44 次</button><button type="button" data-rides="60">60 次</button></div><label class="toggle"><input type="checkbox" id="reachDiscount" checked> 计入地铁月满 90 元后 9 折</label></div>
+      <div id="reachBusResult"></div>
+      <div class="bus-rules"><b>换乘优惠防坑须知：</b>1. 同一张<b>上海交通卡（含手机 NFC）</b>或随申行/支付宝/微信<b>上海公共交通乘车码（随申码）</b>，地铁出站与公交上车 <b>120 分钟内</b>立减 <b>1 元</b>，可与地铁月满 90 元后 9 折叠加；2. <b>地铁计次票（35/45/60/90 次）</b>不享公交换乘减免及满额 9 折，且提前下车仍扣 1 次；「Metro大都会」纯地铁码亦不触发公交换乘立减；3. 单日多段高频出行可选随申行<b>联程日票（26/62/112 元）</b>通乘地铁+公交+轮渡。</div>
     </div></section>
-    <section>
-      <h2>地铁 + 公交换乘省钱测算 <span class="tag">刷卡优惠 vs 计次票</span></h2>
-      <div class="bus-box">
-        <div class="bus-controls">
-          <label class="toggle"><input type="checkbox" id="reachBusOn" checked> 出站 120 分钟内换乘公交</label>
-          <div class="bus-grp ride-chips" id="reachBusFareGroup" role="group" aria-label="衔接公交原价" style="margin:0"><span class="km-label">公交原价</span><button type="button" data-bus-fare="1">1 元</button><button type="button" class="on" data-bus-fare="2">2 元（常规）</button></div>
-          <div class="bus-grp"><label class="km-label" for="reachRides">每月乘坐</label><input type="number" id="reachRides" min="1" max="200" value="44"><span class="km-label">次</span></div>
-          <div class="ride-chips" id="reachRideChips" style="margin:0"><button type="button" data-rides="22">22 次</button><button type="button" data-rides="44" class="on">44 次</button><button type="button" data-rides="60">60 次</button></div>
-          <label class="toggle"><input type="checkbox" id="reachDiscount" checked> 计入地铁月满 90 元后 9 折</label>
-        </div>
-        <div id="reachBusResult"></div>
-        <div class="bus-rules">
-          <b>换乘优惠防坑须知：</b>1. 同一张<b>上海交通卡（含手机 NFC）</b>或随申行/支付宝/微信<b>上海公共交通乘车码（随申码）</b>，地铁出站与公交上车 <b>120 分钟内</b>立减 <b>1 元</b>，可与地铁月满 90 元后 9 折叠加；2. <b>地铁计次票（35/45/60/90 次）</b>不享公交换乘减免及满额 9 折，且提前下车仍扣 1 次；「Metro大都会」纯地铁码亦不触发公交换乘立减；3. 单日多段高频出行可选随申行<b>联程日票（26/62/112 元）</b>通乘地铁+公交+轮渡。
-        </div>
-      </div>
-    </section>
-    <section>
-      <h2>各线路卡档极限站速查 <span class="tag">再多坐 1 站即涨价</span></h2>
-      <div class="limit-box">
-        <div class="limit-bar"><span class="hint" id="reachLimitSummary" style="margin:0"></span><label class="toggle"><input type="checkbox" id="reachOnlyHub"> 仅看多线换乘站</label></div>
-        <div class="limit-groups" id="reachLimitList"></div>
-      </div>
-    </section>
+    <section><h2>各线路卡档极限站速查 <span class="tag">再多坐 1 站即涨价</span></h2><div class="limit-box"><div class="limit-bar"><span class="hint" id="reachLimitSummary" style="margin:0"></span><label class="toggle"><input type="checkbox" id="reachOnlyHub"> 仅看多线换乘站</label></div><div class="limit-groups" id="reachLimitList"></div></div></section>
   </div>
 
   <!-- Tab 3: 城市对比 -->

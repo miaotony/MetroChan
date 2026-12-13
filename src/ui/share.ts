@@ -1,3 +1,4 @@
+import { decodeReachParam, encodeReachParam } from '../core/reach-codec';
 import type { ReachController } from '../panels/reach';
 import { byId } from './dom';
 import { currentTab, distanceInput, onTabChange, restoreOnLoad, showTab } from './navigation';
@@ -36,16 +37,16 @@ export function initShare(stations: Stations): void {
   const label = byId('shareBtnText');
   const includeTrip = byId<HTMLInputElement>('shareWithParams');
   const rides = byId<HTMLInputElement>('ridesS2s');
-  const shareOptLabel = includeTrip.parentElement;
 
-  function syncShareLabel(tab = currentTab()): void {
-    const textNode = shareOptLabel ? Array.from(shareOptLabel.childNodes).find(node => node.nodeType === Node.TEXT_NODE) : null;
-    if (textNode) {
-      textNode.textContent = tab === 'reach' ? ' 带上出发站、票价上限和换乘设置' : ' 带上起点、终点和每月乘坐次数';
-    }
+  function optionLabel(): string {
+    return currentTab() === 'reach' ? '带上出发站、票价上限和换乘设置' : '带上起点、终点和每月乘坐次数';
   }
-  onTabChange(syncShareLabel);
-  syncShareLabel();
+
+  function syncOptionLabel(): void {
+    if (includeTrip.nextSibling) includeTrip.nextSibling.nodeValue = ` ${optionLabel()}`;
+  }
+  onTabChange(syncOptionLabel);
+  syncOptionLabel();
 
   function buildUrl(): string {
     const portable = document.querySelector('meta[name="metrochan-offline"]') !== null || !['https:', 'http:'].includes(location.protocol);
@@ -67,11 +68,7 @@ export function initShare(stations: Stations): void {
       if (includeTrip.checked) {
         const state = stations.reach.get();
         if (state.from) url.searchParams.set('from', state.from);
-        url.searchParams.set('max', String(state.maxFare));
-        url.searchParams.set('bus', state.busEnabled ? String(state.busFare) : '0');
-        url.searchParams.set('rides', String(state.rides));
-        if (!state.useDiscount) url.searchParams.set('disc', '0');
-        if (state.showOld) url.searchParams.set('old', '1');
+        url.searchParams.set('reach', encodeReachParam(state));
       }
     } else {
       const km = distanceInput(tab).value;
@@ -94,33 +91,24 @@ export function initShare(stations: Stations): void {
 
   let openQr: (() => void) | undefined;
   function showQr(): void {
-    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip);
+    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip, optionLabel);
     openQr();
   }
   byId('qrBtn').addEventListener('click', showQr);
   byId('mQrBtn').addEventListener('click', showQr);
 
   restoreOnLoad(query => {
-    if (location.hash === '#reach' || (query.has('max') && !query.has('to'))) {
-      const from = query.get('from') || undefined;
-      const max = Number.parseInt(query.get('max') ?? '', 10);
-      const busRaw = query.get('bus');
-      const busNum = busRaw === null ? undefined : Number.parseFloat(busRaw);
-      const ridesParam = Number.parseInt(query.get('rides') ?? '', 10);
+    const from = query.get('from');
+    const to = query.get('to');
+    if (location.hash === '#reach' || query.has('reach')) {
+      const decoded = decodeReachParam(query.get('reach'));
       stations.reach.set({
-        from,
-        maxFare: Number.isNaN(max) ? undefined : max,
-        busEnabled: busNum === undefined || Number.isNaN(busNum) ? undefined : busNum > 0,
-        busFare: busNum && busNum > 0 ? busNum : undefined,
-        rides: Number.isNaN(ridesParam) ? undefined : ridesParam,
-        useDiscount: query.has('disc') ? query.get('disc') !== '0' : undefined,
-        showOld: query.has('old') ? query.get('old') === '1' : undefined,
+        ...(from ? { from } : {}),
+        ...(decoded ?? {}),
       });
       showTab('reach');
       return;
     }
-    const from = query.get('from');
-    const to = query.get('to');
     if (!from || !to) return;
     const count = query.get('rides');
     if (count) {

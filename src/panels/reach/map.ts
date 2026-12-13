@@ -12,7 +12,7 @@ export interface ReachMapOptions {
   readonly selectedStation?: string | null;
 }
 
-function esc(text: string): string {
+export function esc(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { createOfficialData } from '../../src/data/official.ts';
 import { analyzeReachability, clampReachFare, compareTransitPay } from '../../src/core/reach.ts';
+import { decodeReachParam, encodeReachParam } from '../../src/core/reach-codec.ts';
 import { renderReachMap } from '../../src/panels/reach/map.ts';
 
 const officialDir = new URL('../../data/official/', import.meta.url);
@@ -133,4 +134,71 @@ test('renderReachMap outputs reachable tracks, boundary markers and optional 200
   const oldOverlaySvg = renderReachMap(geo, analysis, { showOld: true, fullNetworkView: true, selectedStation: null });
   assert.match(oldOverlaySvg, /class="rold-edge"/);
   assert.match(oldOverlaySvg, /聚焦可达圈/);
+});
+
+test('reach=1 codec packs fare ceiling and optional flags without URL percent-encoding', () => {
+  const cases = [
+    {
+      config: {
+        maxFare: 4,
+        busEnabled: true,
+        busFare: 2,
+        rides: 44,
+        useDiscount: true,
+        showOld: false,
+        onlyHub: false,
+      },
+      expected: '1.4',
+    },
+    {
+      config: {
+        maxFare: 5,
+        busEnabled: false,
+        busFare: 2,
+        rides: 60,
+        useDiscount: true,
+        showOld: false,
+        onlyHub: false,
+      },
+      expected: '1.5.b0.r60',
+    },
+    {
+      config: {
+        maxFare: 6,
+        busEnabled: true,
+        busFare: 1,
+        rides: 22,
+        useDiscount: false,
+        showOld: true,
+        onlyHub: true,
+      },
+      expected: '1.6.b1.r22.d0.o1.h1',
+    },
+  ];
+
+  for (const { config, expected } of cases) {
+    const encoded = encodeReachParam(config);
+    assert.equal(encoded, expected);
+    const qs = new URLSearchParams({ reach: encoded }).toString();
+    assert.equal(qs.includes('%'), false, `unexpected percent-encoding in ${qs}`);
+    assert.deepEqual(decodeReachParam(encoded), config);
+  }
+
+  // Unknown future extensions and arbitrary segment order decode safely
+  assert.deepEqual(decodeReachParam('1.7.o1.future99.r30.b1.d0'), {
+    maxFare: 7,
+    busEnabled: true,
+    busFare: 1,
+    rides: 30,
+    useDiscount: false,
+    showOld: true,
+    onlyHub: false,
+  });
+
+  assert.equal(decodeReachParam('2.4'), null);
+  assert.equal(decodeReachParam('1.2'), null);
+  assert.equal(decodeReachParam('1.16'), null);
+  assert.equal(decodeReachParam('1'), null);
+  assert.equal(decodeReachParam(''), null);
+  assert.equal(decodeReachParam(null), null);
 });
