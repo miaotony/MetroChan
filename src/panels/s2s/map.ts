@@ -1,4 +1,5 @@
 import { lineColor, lineSlice, type Segment } from '../../core/route';
+import { isSuburbanLine } from '../../data/lines';
 import type { MapGeometry } from '../../data/official';
 import { openMapViewer } from './map-viewer';
 
@@ -68,6 +69,16 @@ function stopCircle(name: string, point: Point, kind: StopKind | 'mid', scale: n
   return `<circle class="mstop ${kind}" cx="${point[0].toFixed(1)}" cy="${point[1].toFixed(1)}" r="${radius.toFixed(2)}" stroke-width="${stroke.toFixed(2)}"><title>${stationText(name)}</title></circle>`;
 }
 
+function renderExtraBase(layers: MapGeometry['extra']): string {
+  if (!layers?.length) return '';
+  const railways = layers.filter(layer => layer.kind === 'railway').flatMap(layer => layer.paths);
+  const suburbans = layers.filter(layer => layer.kind === 'suburban').flatMap(layer => layer.paths);
+  return railways.map(path => `<path class="lbase lrail" d="${path}"/>`).join('')
+    + railways.map(path => `<path class="lrail-dash" d="${path}"/>`).join('')
+    + suburbans.map(path => `<path class="lbase lsub" d="${path}"/>`).join('')
+    + suburbans.map(path => `<path class="lsub-core" d="${path}"/>`).join('');
+}
+
 export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to: string): string {
   const legs = segs.map(segment => {
     const stations = lineSlice(segment.line, segment.from, segment.to);
@@ -76,11 +87,12 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
   });
   const routePoints = legs.flatMap(leg => leg.points.length > 1 ? leg.points : []);
   if (!routePoints.length) return '';
+  const hasSuburban = segs.some(segment => isSuburbanLine(segment.line));
   const viewBox = routeViewBox(routePoints);
   const [left, , width] = viewBox.split(' ').map(Number);
   const scale = Math.max(width / 820, 0.18);
 
-  const base = geo.base.map(path => `<path class="lbase" d="${path}"/>`).join('');
+  const base = geo.base.map(path => `<path class="lbase" d="${path}"/>`).join('') + renderExtraBase(geo.extra);
   let route = '';
   for (const { line, stations, points } of legs) {
     let path = officialPath(geo.seg, line, stations);
@@ -89,7 +101,12 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
       path = smoothPath(points);
     }
     route += `<path class="mhalo" d="${path}" fill="none" stroke-width="${(9 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (isSuburbanLine(line)) {
+      route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5.8 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      route += `<path class="mcore" d="${path}" fill="none" stroke-width="${(2 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else {
+      route += `<path d="${path}" fill="none" stroke="${lineColor(line)}" stroke-width="${(5 * scale).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
   }
 
   const marks: Record<string, StopKind> = {};
@@ -99,12 +116,21 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
   });
   marks[from] = 'flag';
   marks[to] = 'flag';
+  const markPoints = Object.keys(marks).flatMap(name => geo.st[name] ? [{ name, point: geo.st[name] }] : []);
+  const charUnit = hasSuburban ? 11 * width / (window.innerWidth < 900 ? 320 : 760) : 7.2 * scale;
   let stops = '', labels = '';
   for (const [name, kind] of Object.entries(marks)) {
     const point = geo.st[name];
     if (!point) continue;
     stops += stopCircle(name, point, kind, scale);
-    const flip = point[0] + 10 * scale + name.length * 7.2 * scale > left + width;
+    const labelSpan = 10 * scale + name.length * charUnit;
+    const blockedRight = hasSuburban && markPoints.some(other =>
+      other.name !== name
+      && other.point[0] > point[0]
+      && other.point[0] - point[0] < labelSpan + 8 * scale
+      && Math.abs(other.point[1] - point[1]) < charUnit * 1.4);
+    const canFlipLeft = point[0] - labelSpan >= left;
+    const flip = point[0] + labelSpan > left + width || (blockedRight && canFlipLeft);
     const labelX = flip ? point[0] - 8 * scale : point[0] + 8 * scale;
     labels += `<text class="mlab-sm${kind === 'inter' ? '' : ' flag'}" x="${labelX.toFixed(1)}" y="${(point[1] + 3.4 * scale).toFixed(1)}" text-anchor="${flip ? 'end' : 'start'}">${stationText(name)}</text>`;
   }
@@ -114,9 +140,10 @@ export function renderMapBox(geo: MapGeometry, segs: Segment[], from: string, to
     const point = geo.st[name];
     if (point) mids += stopCircle(name, point, 'mid', scale);
   }
+  const fitMode = hasSuburban ? 'xMidYMid meet' : 'xMidYMid slice';
   return '<div class="metromap">'
     + '<div class="map-cap"><span>线路图</span><span class="map-hint">高亮为官方推荐路径 · 悬停或点击站点看站名</span><button type="button" class="map-zoom" aria-label="放大线路图">⤢ 放大</button></div>'
-    + `<svg viewBox="${viewBox}" data-full="0 0 1000 1400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="上海地铁线路图，高亮 ${stationText(from)} 至 ${stationText(to)} 的官方路径">`
+    + `<svg viewBox="${viewBox}" data-full="0 0 1000 1400" preserveAspectRatio="${fitMode}" role="img" aria-label="上海地铁线路图，高亮 ${stationText(from)} 至 ${stationText(to)} 的官方路径">`
     + base + route + stops + `<g class="mids" style="display:none">${mids}</g><g class="mlabels-sm">${labels}</g></svg></div>`;
 }
 

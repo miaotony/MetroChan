@@ -45,5 +45,6 @@ table.cost td.cheap{background:#e8f5e9;font-weight:700;color:#2e7d32}
 .panel.active{display:block}
 
 h2{font-size:17px;font-weight:700;margin-bottom:14px;letter-spacing:-.01em}
+section[hidden]{display:none}
 section + section{margin-top:34px;padding-top:30px;border-top:1px solid var(--line)}
 h2 .tag{font-size:12px;font-weight:600;color:var(--muted);margin-left:8px;background:var(--gray-bg);padding:2px 8px;border-radius:10px;vertical-align:2px}

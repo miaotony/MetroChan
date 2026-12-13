@@ -1,4 +1,4 @@
-import { LINE_COLORS } from '../data/lines.ts';
+import { LINE_COLORS, SUBURBAN_LINES } from '../data/lines.ts';
 import { METRO_DATA } from '../data/network.ts';
 
 export interface Segment {
@@ -102,7 +102,7 @@ export function lineSlice(line: string, from: string, to: string): string[] {
     }
   }
 
-  const sequence = METRO_DATA.lines[line];
+  const sequence = METRO_DATA.lines[line] ?? SUBURBAN_LINES[line]?.stations;
   if (!sequence) return [];
   const start = sequence.indexOf(from), end = sequence.indexOf(to);
   if (start < 0 || end < 0) return [];
@@ -110,5 +110,5 @@ export function lineSlice(line: string, from: string, to: string): string[] {
 }
 
 export function lineColor(line: string): string {
-  return LINE_COLORS[line] || (METRO_DATA.lines[line] ? '#8a8a8a' : '#b0b0b0');
+  return LINE_COLORS[line] || SUBURBAN_LINES[line]?.color || (METRO_DATA.lines[line] ? '#8a8a8a' : '#b0b0b0');
 }

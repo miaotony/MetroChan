@@ -36,11 +36,13 @@ html[data-theme="dark"] .tip-fab{background:var(--surface);border-color:var(--bo
 html[data-theme="dark"] .tip-float .tip-h,
 html[data-theme="dark"] .tip-float p{color:var(--ink)}
 html[data-theme="dark"] .tip-close{color:var(--muted)}
+html[data-theme="dark"] .route-note{color:#e6c068}
 @media (prefers-color-scheme: dark){
   html:not([data-theme="light"]) .tip-float,
   html:not([data-theme="light"]) .tip-fab{background:var(--surface);border-color:var(--border);color:var(--ink)}
   html:not([data-theme="light"]) .tip-float .tip-h,
   html:not([data-theme="light"]) .tip-float p{color:var(--ink)}
+  html:not([data-theme="light"]) .route-note{color:#e6c068}
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}

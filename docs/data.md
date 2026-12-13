@@ -14,13 +14,15 @@
 
 开发时线网仍编辑 `data/metro_data.json`。发布时用站点、线路编号替代重复名称，构建会校验还原后的内容与枚举顺序；这张线网和官方票价字典并不相同，不能互换。打赏二维码采用无损 WebP，单文件中的两处展示共用同一份图片。在线分享预览图单独发布为 1200×630 的调色板 PNG，不打包进离线文件。
 
+`data/official/suburban-map.json` 存放市域线与铁路底图叠加层（与官方线路图同一坐标系）：补充市域线站序、独立市域站坐标与拼音索引、跨线换乘节点对齐线段，以及金山铁路等底图装饰路径。运行时由 `mergeSuburbanMap` 叠加到 `map.bin` 解压结果上，无需改动原始快照二进制块；后续新增市域线路可直接在此文件扩展 `lines` 条目。
+
 ## 将路径还原成可读的旧格式
 
 ```sh
 node scripts/official-data.mjs unpack data/official/stations.json data/official/routes /tmp/metrochan-paths
 ```
 
-输出目录必须尚不存在。得到 `0.json` 至 `416.json`，每个文件以终点 ID 索引，内容是完整的 `{p, lt, r}`；保留推荐原文、顺序、票价、分钟、换乘数及出行类别。地图可用 `gzip -dc data/official/map.bin > /tmp/metrochan-map.json` 还原为原始 JSON。
+输出目录必须尚不存在。得到 `0.json` 至 `418.json`（420 个站点条目，含两座机场的`（市域）`独立站台），每个文件以终点 ID 索引，内容是完整的 `{p, lt, sp?, r}`；保留推荐原文、顺序、票价、分档用时分界、分组票价（含城轨 `dt` / 市域 `sy` 明细）、分钟、换乘数及出行类别。地图可用 `gzip -dc data/official/map.bin > /tmp/metrochan-map.json` 还原为原始 JSON。
 
 ## 替换官方快照
 
@@ -37,4 +39,5 @@ node scripts/official-data.mjs pack stations.json paths /tmp/metrochan-routes-ne
 - 每 16 个连续起点独立一个块。`first`（含）、`end`（不含）、`stationCount` 与 `version` 确定边界。每行只存 ID 大于起点的终点，按 ID 升序；反向查询沿用原规则。
 - gzip 内是 UTF-8 JSON。`templates` 字典把推荐原文中的起点、终点换成 `U+0001`、`U+0002`；若原文已包含这些字符，使用单元素数组保留原文。`profiles` 共享线路类别、分组名、有序选项名、模板 ID 和换乘数。
 - `profileIds` 和 `fares` 是按站对排列的列。模板组合编号从 1 开始，0 表示未收录。`minutes` 按站对及选项顺序排列，保存相对同块、同终点、同选项位置上一次分钟值的差，首次相对 0。所有块相互独立。
+- 单分组且满足 `dt + sy === p` 的跨市域联程记录直接在 `profiles` 首项用紧凑二元组 `[lt, sy]` 编码分项金额；可选稀疏字典 `extras` 仅对带用时分界（`sp`）或多分组独立票价（`p` / `dt` / `sy`）的站对记录附加元数据，旧块省略该字段时完全向后兼容。站名带`（市域）`后缀时，模板占位符按剥离后缀后的基础站名匹配还原。
 - 网站仅解压所查站对的块；缓存列及偏移，仅为请求的站对展开原文。内容变化产生新的资源 URL，不复用旧版路径。离线文件内嵌相同的压缩字节。
