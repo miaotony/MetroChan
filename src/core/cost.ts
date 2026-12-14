@@ -15,8 +15,9 @@ export interface CostComparison {
   readonly best: CostRow;
 }
 
-const DISCOUNT_THRESHOLDS: Record<FareKey, number> = { cur: 70, final: 90, p1: 100, p2: 100 };
-const PASSES: readonly RidePass[] = [
+export const DISCOUNT_RATE = 0.9;
+export const DISCOUNT_THRESHOLDS: Record<FareKey, number> = { cur: 70, final: 90, p1: 100, p2: 100 };
+export const PASSES: readonly RidePass[] = [
   { rides: 35, price: 190 }, { rides: 45, price: 210 }, { rides: 60, price: 270 }, { rides: 90, price: 390 },
 ];
 const MAX_RENEWED_PASSES = 4;
@@ -44,7 +45,7 @@ export function calculateCosts(km: number, rides: number, useDisc: boolean, sche
     const unitFare = officialFare !== undefined && scheme.key === 'final' ? officialFare : scheme.fn(km);
     const subtotal = unitFare * rides;
     const threshold = DISCOUNT_THRESHOLDS[scheme.key];
-    const cost = useDisc && subtotal > threshold ? threshold + (subtotal - threshold) * 0.9 : subtotal;
+    const cost = useDisc && subtotal > threshold ? threshold + (subtotal - threshold) * DISCOUNT_RATE : subtotal;
     return { kind: 'single', scheme, unitFare, cost };
   });
 

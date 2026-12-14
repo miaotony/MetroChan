@@ -39,9 +39,10 @@
   </header>
 
   <div class="sidenav">
-  <div class="tabs">
+  <div class="tabs tabs-5">
     <button class="tab active" data-tab="s2s">站到站</button>
     <button class="tab" data-tab="dist">按乘距</button>
+    <button class="tab" data-tab="cal">乘车日历</button>
     <button class="tab" data-tab="cities">城市对比</button>
     <button class="tab" data-tab="change">改版详情</button>
   </div>
@@ -113,6 +114,7 @@
           </div>
         <div id="costTable"></div>
         <div class="hint">计次票为 30 天内固定次数（35/45/60/90 次），与单程票价互斥；满额 9 折优惠仅适用于刷码/刷卡的单程付费：老方案为月累计满 70 元后 9 折，新方案为满 90 元，听证方案为满 100 元。</div>
+        <div class="cal-jump"><span>📅 跨月续购、遇节假日或请假？</span><button type="button" class="cal-jump-btn" id="jumpCalDist">去「乘车日历」按天排期 →</button></div>
       </div>
     </section>
   </div>
@@ -178,7 +180,15 @@
           </div>
         <div id="costTableS2s"></div>
         <div class="hint">计次票为 30 天内固定次数（35/45/60/90 次），与单程票价互斥；满额 9 折优惠仅适用于刷码/刷卡的单程付费：老方案为月累计满 70 元后 9 折，新方案为满 90 元，听证方案为满 100 元。「最低」在新方案、听证方案与计次票中评比，老方案仅作参照。</div>
+        <div class="cal-jump"><span>📅 跨月续购、遇节假日或请假？</span><button type="button" class="cal-jump-btn" id="jumpCalS2s">去「乘车日历」按天排期 →</button></div>
       </div>
+    </section>
+  </div>
+
+  <div class="panel" id="panel-cal">
+    <section>
+      <h2>乘车日历与跨月购票排期 <span class="tag">含法定节假日调休</span></h2>
+      <div class="costbox cal-box" id="calRoot"></div>
     </section>
   </div>
 

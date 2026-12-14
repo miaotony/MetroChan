@@ -9,6 +9,13 @@ import { renderJourney, wireJourney } from './journey';
 import { renderMapBox, wireMap, fitMapLabels } from './map';
 import { estimateResult, priceCards } from './result';
 
+export interface StationTripInfo {
+  readonly from: string;
+  readonly to: string;
+  readonly km: number;
+  readonly officialFare?: number;
+}
+
 export function initStations() {
   const from = createEndpoint('from', '1号线', '人民广场');
   const to = createEndpoint('to', '1号线', '徐家汇');
@@ -18,7 +25,14 @@ export function initStations() {
   const costTable = byId('costTableS2s');
   const result = byId('routeResult');
   let lastTrip: { km: number; officialFare?: number } | null = null;
+  let currentTrip: StationTripInfo | null = null;
+  const tripListeners = new Set<(trip: StationTripInfo | null) => void>();
   let requestId = 0;
+
+  function publishTrip(trip: StationTripInfo | null) {
+    currentTrip = trip;
+    tripListeners.forEach(notify => notify(trip));
+  }
 
   function renderCost() {
     if (lastTrip === null) costTable.replaceChildren();
@@ -32,6 +46,7 @@ export function initStations() {
     if (!route || !(end in route.dist)) {
       result.innerHTML = `<div class="no-route">${start === end ? '起点和终点相同。' : '无法计算该站对间的路径。'}</div>`;
       lastTrip = null;
+      publishTrip(null);
       renderCost();
       return;
     }
@@ -47,12 +62,14 @@ export function initStations() {
       result.innerHTML = estimateResult(path.reverse(), km);
       wireJourney(result);
       lastTrip = { km };
+      publishTrip({ from: start, to: end, km });
       renderCost();
       if (!pair?.r.length) maybeShowS2sModal();
       return;
     }
     const { p: fare, lt: lineType } = pair;
     lastTrip = { km, officialFare: fare };
+    publishTrip({ from: start, to: end, km, officialFare: fare });
     function paint(index: number) {
       const option = options[index];
       const parsed = parseOfficialPath(option.desc);
@@ -103,5 +120,15 @@ export function initStations() {
   onHearingChange(renderRoute);
   window.addEventListener('resize', () => fitMapLabels());
   void renderRoute();
-  return { get: () => ({ from: from.get(), to: to.get() }), set };
+  return {
+    get: () => ({ from: from.get(), to: to.get() }),
+    set,
+    getTrip: () => currentTrip,
+    onTripChange: (notify: (trip: StationTripInfo | null) => void) => {
+      tripListeners.add(notify);
+      return () => tripListeners.delete(notify);
+    },
+  };
 }
+
+export type StationsController = ReturnType<typeof initStations>;

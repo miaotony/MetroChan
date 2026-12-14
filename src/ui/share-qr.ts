@@ -8,7 +8,12 @@ function createQrImage(url: string): HTMLImageElement {
   return image;
 }
 
-export function createQrDialog(buildUrl: () => string, copyLink: () => Promise<boolean>, includeTrip: HTMLInputElement): () => void {
+export function createQrDialog(
+  buildUrl: () => string,
+  copyLink: () => Promise<boolean>,
+  includeTrip: HTMLInputElement,
+  optionLabel: () => string,
+): () => void {
   const box = document.createElement('div');
   box.className = 'qrbox';
   box.hidden = true;
@@ -52,6 +57,7 @@ export function createQrDialog(buildUrl: () => string, copyLink: () => Promise<b
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !box.hidden) close(); });
   return () => {
     option.checked = includeTrip.checked;
+    if (option.nextSibling) option.nextSibling.nodeValue = ` ${optionLabel()}`;
     const tab = document.querySelector('.tab.active');
     subtitle.textContent = `当前视图：${tab?.textContent?.trim() ?? '默认视图'}`;
     render();

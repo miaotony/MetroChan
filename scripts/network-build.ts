@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHolidayBook, unpackHolidays, type HolidayDataset, type PackedHolidayTuple } from '../src/core/holidays.ts';
 import { unpackNetwork, type Network, type PackedNetwork } from '../src/data/network-codec.ts';
 
 function indexNames(names: string[], kind: string) {
@@ -35,7 +36,26 @@ export function packNetwork(network: Network): string {
   return json;
 }
 
+export function packHolidays(dataset: HolidayDataset): string {
+  const packed: Record<string, PackedHolidayTuple[]> = {};
+  for (const [year, entry] of Object.entries(dataset.years)) {
+    const compact = (iso: string) => (iso.startsWith(`${year}-`) ? iso.slice(5) : iso);
+    packed[year] = entry.holidays.map(h => [h.name, compact(h.off[0]), compact(h.off[1]), ...(h.work ?? []).map(compact)]);
+  }
+  const json = JSON.stringify(packed);
+  const expected = createHolidayBook(dataset);
+  const restored = createHolidayBook(unpackHolidays(json));
+  if (JSON.stringify(restored.years) !== JSON.stringify(expected.years) || restored.rangeLabel !== expected.rangeLabel) {
+    throw new Error('Cannot losslessly pack holidays.json: years differ');
+  }
+  return json;
+}
+
 export function networkDefines() {
   const source = readFileSync(new URL('../data/metro_data.json', import.meta.url), 'utf8');
-  return { __PACKED_NETWORK__: JSON.stringify(packNetwork(JSON.parse(source))) };
+  const holidays = readFileSync(new URL('../data/holidays.json', import.meta.url), 'utf8');
+  return {
+    __PACKED_NETWORK__: JSON.stringify(packNetwork(JSON.parse(source))),
+    __PACKED_HOLIDAYS__: JSON.stringify(packHolidays(JSON.parse(holidays))),
+  };
 }

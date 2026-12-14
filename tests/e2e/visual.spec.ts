@@ -53,7 +53,7 @@ async function capture(browser: Browser, url: string, tab: Tab, layout: Layout, 
 
     const options = {
       fullPage: true, scale: 'css', animations: 'disabled', caret: 'hide',
-      style: `.foot a[download="MetroChan-offline.html"], #installApp, #passGuide { display: none !important; }\n${referenceStyle}`,
+      style: `.foot a[download="MetroChan-offline.html"], #installApp, #passGuide, .tab[data-tab="cal"], .cal-jump { display: none !important; } @media (max-width: 480px) { .tabs-5 .tab { padding: 9px 15px !important; font-size: 14px !important; } }\n${referenceStyle}`,
     } as const;
     let previous = await page.screenshot(options);
     await expect.poll(async () => {
