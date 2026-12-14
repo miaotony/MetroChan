@@ -314,9 +314,9 @@ export function compareTransitPay(input: TransitPayInput): TransitPayComparison 
 
   const card: TransitPlanCost = {
     key: 'card',
-    title: '交通卡 / 随申码',
+    title: '交通卡 / 公共交通码 / 随申码',
     subtitle: busEnabled
-      ? `享 120 分钟公交换乘立减 ${transferSaved} 元${input.useDiscount ? ' · 地铁满 90 元后 9 折' : ''}`
+      ? `同卡或同渠道 120 分钟换乘立减 ${transferSaved} 元${input.useDiscount ? ' · 满 90 元后 9 折' : ''}`
       : input.useDiscount ? '地铁月累计满 90 元后超出部分 9 折' : '按单程基准价扣费',
     singleBase: metroFare + discountedBusFare,
     singleAfterThreshold: input.useDiscount ? Math.round((metroFare * 0.9 + discountedBusFare) * 100) / 100 : undefined,
@@ -329,8 +329,8 @@ export function compareTransitPay(input: TransitPayInput): TransitPayComparison 
 
   const metroQr: TransitPlanCost = {
     key: 'metro-qr',
-    title: '纯地铁乘车码 + 另刷公交',
-    subtitle: '如大都会纯地铁码 / 银联直刷，不触发跨方式换乘立减',
+    title: '大都会码 / 银联卡 + 另刷公交',
+    subtitle: '或地铁与公交混用不同码/不同渠道，无 1 元换乘优惠',
     singleBase: metroFare + busFare,
     singleAfterThreshold: input.useDiscount ? Math.round((metroFare * 0.9 + busFare) * 100) / 100 : undefined,
     metroMonthly,

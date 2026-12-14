@@ -164,7 +164,7 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
       if (busOnInput.checked && st.reachable) {
         const discountedBus = Math.max(0, busFare - 1);
         const combo = st.fare + discountedBus;
-        details.push(`在此出站换乘 ${busFare} 元公交：刷交通卡/随申码联程实付 ${fmtUnit(combo)} 元`);
+        details.push(`在此出站换乘 ${busFare} 元公交：同卡或同渠道公共交通码/随申码实付 ${fmtUnit(combo)} 元`);
       }
     }
 
@@ -209,7 +209,7 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
       if (cmp.bestKey === 'card') {
         const saveVsPass = fmtMoney(cmp.passMinusCardMonthly);
         const saveStepDown = fmtMoney(cmp.stepDownSaveOneTierMonthly);
-        bannerText = `💡 在 ${cmp.metroFare} 元极限站下车换乘 ${cmp.busFare} 元公交：刷「交通卡 / 随申码」享立减 1 元${cmp.useDiscount ? ' + 地铁满 90 元后 9 折' : ''}，`
+        bannerText = `💡 在 ${cmp.metroFare} 元极限站下车换乘 ${cmp.busFare} 元公交：持交通卡或同渠道「公共交通乘车码 / 随申码」享立减 1 元${cmp.useDiscount ? ' + 地铁满 90 元后 9 折' : ''}，`
           + `按每月 ${cmp.rides} 次算共 ¥${fmtMoney(cmp.card.totalMonthly)}（均 ${cmp.card.avgPerRide.toFixed(2)} 元/趟），`
           + `比买「${cmp.pass.passLabel}」（无公交换乘优惠，共 ¥${fmtMoney(cmp.pass.totalMonthly)}）立省 ¥${saveVsPass}/月；`
           + `相比多坐 1 档（${cmp.metroFare + 1} 元）再转公交还可省 ¥${saveStepDown}/月。`;
@@ -229,7 +229,7 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
         + `<div class="bcard-head"><span class="bcard-name">${esc(cmp.metroQr.title)}</span><span class="bcard-tag">无换乘立减</span></div>`
         + `<div class="bcard-price">¥ ${fmtMoney(cmp.metroQr.totalMonthly)}<small>/ ${cmp.rides} 次</small></div>`
         + `<div class="bcard-sub">${esc(cmp.metroQr.subtitle)}</div>`
-        + `<div class="bcard-foot">单趟 ${fmtUnit(cmp.metroQr.singleBase)} 元 · 比交通卡/随申码多花 <b>¥${fmtMoney(cmp.qrMinusCardMonthly)}</b>/月</div>`
+        + `<div class="bcard-foot">单趟 ${fmtUnit(cmp.metroQr.singleBase)} 元 · 比同卡/同码联程多花 <b>¥${fmtMoney(cmp.qrMinusCardMonthly)}</b>/月</div>`
         + `</div>`
       : `<div class="bcard">`
         + `<div class="bcard-head"><span class="bcard-name">临时单程票（不打折）</span><span class="bcard-tag">原价基准</span></div>`

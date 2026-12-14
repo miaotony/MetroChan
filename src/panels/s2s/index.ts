@@ -70,7 +70,7 @@ export function initStations(onOpenReach?: (from: string, maxFare?: number) => v
         if (token !== requestId) return;
         if (prevLookup.pair && prevLookup.pair.p < fare) {
           const prevFare = prevLookup.pair.p;
-          saverTip = `<div class="reach-tip"><span>💡 提前 1 站在<b>${prevStop}</b>出站仅 <b>${prevFare} 元</b>（省 ${fare - prevFare} 元），刷交通卡/随申码换乘公交可再减 1 元</span>`
+          saverTip = `<div class="reach-tip"><span>💡 提前 1 站在<b>${prevStop}</b>出站仅 <b>${prevFare} 元</b>（省 ${fare - prevFare} 元），持交通卡或公共交通码/随申码转公交再减 1 元</span>`
             + `<button type="button" class="reach-jump" data-reach-fare="${prevFare}">查看 ${prevFare} 元可达圈 →</button></div>`;
         }
       }
