@@ -101,6 +101,7 @@ test('3-month Xinzhuang → Lujiazui scenario matches verified statutory holiday
   assert.equal(comparison.bestRow.totalText, '564.7');
   assert.equal(comparison.bestRow.monthlyText, '188.2');
   assert.equal(comparison.bestRow.howFull, '买 3 张 45 次票 + 6 次单程（第 3 张剩 23 次留到 3 月用）');
+  assert.equal(comparison.bestRow.howCompact, '3 张 45 次票 + 6 次单程 · 剩 23 次留到 3 月');
 
   const pass45 = comparison.rows.find(row => row.key === 'pass-45');
   assert.equal(pass45?.totalText, '606.7');
@@ -124,12 +125,28 @@ test('3-month Xinzhuang → Lujiazui scenario matches verified statutory holiday
   assert.equal(checklist.steps[4].what, '2/14（周日补班）买并激活 45 次票');
   assert.equal(checklist.steps[4].amount, '折算 ¥102.7');
   assert.equal(checklist.steps[4].amountNote, '买票付 ¥210');
+  assert.equal(checklist.steps[4].mark, '3');
+
+  const pass90 = comparison.rows.find(row => row.key === 'pass-90');
+  const list90 = buildPurchaseChecklist(calendar, pass90.sim, { unitFare: 7, useDiscount: true });
+  assert.match(list90.steps.at(-1).note, /到 2 月底坐 \d+ 次，之后还能坐 \d+ 次（另有 \d+ 次到 3\/\d+ 过期）/);
 
   const allCopy = [
     ...comparison.rows.flatMap(row => [row.howFull, row.howCompact]),
     ...checklist.steps.flatMap(step => [step.what, step.note]),
   ].join('\n');
   assert.doesNotMatch(allCopy, /作废|张张用满|0 次过期浪费|跨期/);
+
+  const mixedCal = expandCalendar({
+    startDate: '2026-12-01',
+    months: 3,
+    pattern: { kind: 'biweekly', weekA: [2, 2, 2, 2, 2, 2, 0], weekB: [2, 2, 2, 2, 2, 0, 0] },
+    useHolidays: true,
+    overrides: { '2026-12-16': 0, '2026-12-20': 2 },
+  });
+  const mixedCmp = compareCalendarPlans({ calendar: mixedCal, months: 3, newFare: 7, useDiscount: true });
+  assert.match(mixedCmp.bestRow.howFull, /最后那张 45 次票剩 42 次留到 3 月用/);
+  assert.doesNotMatch(mixedCmp.bestRow.howFull, /1 张 35 次票（第 4 张/);
 });
 
 test('day resolution prioritizes manual override > statutory holiday/makeup > biweekly pattern', () => {

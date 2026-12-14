@@ -66,9 +66,8 @@ export function initShare(stations: Stations, calendar: CalendarController): voi
       if (includeTrip.checked) {
         const calState = calendar.getShareState();
         if (calState.source === 's2s') {
-          const { from, to } = stations.get();
-          if (from) url.searchParams.set('from', from);
-          if (to) url.searchParams.set('to', to);
+          if (calState.from) url.searchParams.set('from', calState.from);
+          if (calState.to) url.searchParams.set('to', calState.to);
         } else {
           url.searchParams.set('fare', String(calState.directFare));
         }

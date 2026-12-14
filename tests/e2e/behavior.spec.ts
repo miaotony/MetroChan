@@ -227,6 +227,32 @@ test('ride calendar simulates cross-month passes, holidays, biweekly schedules, 
   await expect(page.locator('#calChecklist')).toContainText('按实坐折算 ¥564.7 · 买票实付 ¥672.0');
   await expect(page.locator('#calChecklist')).toContainText('2/14（周日补班）买并激活 45 次票');
 
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const truncated = await page.locator('#calMonths .cal-day .ev').evaluateAll(nodes =>
+      nodes.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+    expect(truncated, `no calendar badge truncates at ${width}px`).toEqual([]);
+    const wrappedNumeric = await page.locator('#calTable tbody td:nth-child(n+3)').evaluateAll(nodes =>
+      nodes.filter(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length > 1;
+      }).map(el => el.textContent));
+    expect(wrappedNumeric, `numeric cells stay single-line at ${width}px`).toEqual([]);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const wrappedBadges = await page.locator('#calTable .badge').evaluateAll(nodes =>
+    nodes.filter(el => el.getClientRects().length > 1).map(el => el.textContent));
+  expect(wrappedBadges, 'table badges stay on one line on 390px mobile').toEqual([]);
+  const routeSingleRow = await page.locator('#calRouteBox').evaluate(box => {
+    const a = box.querySelector('#calRouteInfo')!.getBoundingClientRect();
+    const b = box.querySelector('#calPickRoute')!.getBoundingClientRect();
+    return Math.abs(a.top - b.top) < 10;
+  });
+  expect(routeSingleRow, 'route summary and change-station link fit one mobile row').toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   const tier45Row = page.locator('#calTable').getByRole('row', { name: /计次票 45 次/ });
   await tier45Row.click();
   await expect(page.locator('#calChecklist')).toContainText('「计次票 45 次」买票清单');
@@ -272,4 +298,5 @@ test('ride calendar simulates cross-month passes, holidays, biweekly schedules, 
   await page.locator('#jumpCalDist').click();
   await expect(page).toHaveURL(/#cal$/);
   await expect(page.locator('#calFareInput')).toHaveValue('8');
+  await expect(page.locator('#calHearingWrap')).toBeHidden();
 });

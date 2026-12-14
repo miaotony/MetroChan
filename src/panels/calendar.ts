@@ -90,12 +90,12 @@ export function initCalendar(stations: StationsController) {
     + `<div class="ride-chips cal-presets" id="calPresets">${PRESET_LIST.map(([id, label]) => `<button type="button" data-preset="${id}">${label}</button>`).join('')}</div>`
     + `<div class="cal-toggles"><label class="toggle"><input type="checkbox" id="calHolidays" checked> <span>自动套用国家法定节假日与调休 <small>${rangeText}</small></span></label>`
     + `<label class="toggle"><input type="checkbox" id="calDiscount" checked> 单程计入自然月满额后 9 折</label>`
-    + `<label class="toggle hearing-toggle"><input type="checkbox" id="showHearingCal"> 显示听证方案一、二（未采纳）</label></div>`
+    + `<label class="toggle hearing-toggle" id="calHearingWrap"><input type="checkbox" id="showHearingCal"> 显示听证方案一、二（未采纳）</label></div>`
     + `<div class="cal-yr-warn" id="calYearWarn" role="status" hidden></div></div>`
     + `<div id="calTable"></div><div id="calChecklist"></div>`
     + `<div class="cal-grid-sec"><div class="cal-head"><span id="calGridTitle"></span><div class="cal-hr"><small>点表格行切方案 · 点日期改「请假 / 乘车」</small><button type="button" class="cal-clear-btn" id="calClearMarks" hidden></button></div></div>`
     + `<div class="cal-months" id="calMonths"></div>`
-    + `<div class="cal-legend"><span><i class="lg-bar p0"></i><i class="lg-bar p1 overlap"></i>计次票覆盖（相邻两张交替配色）</span><span><i class="lg-bar ps"></i>刷单程</span><span><b class="mini-tag off">休</b>国定放假</span><span><b class="mini-tag work">班</b>调休上班</span><span><b class="mini-tag mark">假/N次</b>手动调整</span></div></div>`
+    + `<div class="cal-legend"><span><i class="lg-bar p0"></i><i class="lg-bar p1 overlap"></i>计次票覆盖（相邻两张交替配色）</span><span><i class="lg-bar ps"></i>刷单程</span><span><b class="mini-tag off">休</b>国定放假</span><span><b class="mini-tag work">班</b>调休上班</span><span><b class="mini-tag mark">假/×N</b>手动调整</span></div></div>`
     + `<div class="hint">计次票激活当日及之后 30 个自然日内有效（共 31 天），不与满额或公交换乘优惠同享；单程满额 9 折按自然月累计。截止日仍在有效期内的计次票，表中按区间已坐次数折算费用，清单同时列出实付金额。</div>`;
 
   const srcSeg = byId('calSrcSeg');
@@ -112,6 +112,7 @@ export function initCalendar(stations: StationsController) {
   const presetsBox = byId('calPresets');
   const holidaysToggle = byId<HTMLInputElement>('calHolidays');
   const discountToggle = byId<HTMLInputElement>('calDiscount');
+  const hearingWrap = byId('calHearingWrap');
   const yearWarn = byId('calYearWarn');
   const tableBox = byId('calTable');
   const checklistBox = byId('calChecklist');
@@ -150,6 +151,7 @@ export function initCalendar(stations: StationsController) {
     srcSeg.querySelectorAll<HTMLButtonElement>('button[data-cal-src]').forEach(b => setPressed(b, b.dataset.calSrc === source));
     routeBox.hidden = source !== 's2s';
     fareBox.hidden = source !== 'fare';
+    hearingWrap.hidden = source !== 's2s';
 
     if (source === 's2s') {
       const trip = lastValidTrip;
@@ -246,6 +248,7 @@ export function initCalendar(stations: StationsController) {
       const month = (ym % 12) + 1;
       const monthFirstDay = dayOf(`${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`);
       const totalDays = daysInMonth(year, month);
+      const partialMonth = monthFirstDay < calendar.firstDay || monthFirstDay + totalDays - 1 > calendar.lastDay;
       let monthRides = 0;
       let cells = MON_LABELS.map(n => `<div class="wk">${n}</div>`).join('') + '<div class="cal-day blank"></div>'.repeat(mondayIndexOf(monthFirstDay));
 
@@ -266,7 +269,7 @@ export function initCalendar(stations: StationsController) {
         const isMarked = info.reason === 'mark';
         const lastPass = entries.filter((e): e is Extract<LedgerEntry, { kind: 'pass' }> => e.kind === 'pass').at(-1);
         const tone = lastPass ? `t${lastPass.passIndex % 2}` : entries.length > 0 ? 'single' : isHolidayOff ? 'hol' : 'idle';
-        const corner = isMarked ? `<span class="mini-tag mark">${info.count === 0 ? '假' : `${info.count}次`}</span>`
+        const corner = isMarked ? `<span class="mini-tag mark">${info.count === 0 ? '假' : `×${info.count}`}</span>`
           : isHolidayOff ? '<span class="mini-tag off">休</span>'
           : isMakeupWork ? '<span class="mini-tag work">班</span>' : '';
 
@@ -274,16 +277,17 @@ export function initCalendar(stations: StationsController) {
         if (events.length >= 2) {
           const endEv = events.find(ev => ev.type !== 'start');
           const startEv = events.find(ev => ev.type === 'start');
-          if (endEv && startEv) eventHtml = `<span class="ev s${startEv.index % 2}">${passCircledMark(endEv.index)}完·${passCircledMark(startEv.index)}开</span>`;
+          if (endEv && startEv) eventHtml = `<span class="ev s${startEv.index % 2}">${passCircledMark(endEv.index)}→${passCircledMark(startEv.index)}</span>`;
         }
         if (!eventHtml && events.length > 0) {
           const ev = events[0]!;
           eventHtml = ev.type === 'start'
-            ? `<span class="ev s${ev.index % 2}">${passCircledMark(ev.index)}激活</span>`
+            ? `<span class="ev s${ev.index % 2}">${passCircledMark(ev.index)}开</span>`
             : `<span class="ev e${ev.index % 2}">${ev.type === 'exhausted' ? '用完' : '到期'}</span>`;
         }
-        const holidayLabel = !eventHtml && isHolidayOff && info.holidayName && (offset === 0 || calendar.days.get(day - 1)?.holidayName !== info.holidayName)
-          ? `<span class="ev hol-name">${info.holidayName}</span>` : '';
+        const shortHol = info.holidayName === '劳动节' ? '五一' : (info.holidayName && info.holidayName.length > 2 ? info.holidayName.replace(/节$/, '') : info.holidayName);
+        const holidayLabel = !eventHtml && isHolidayOff && shortHol && (offset === 0 || calendar.days.get(day - 1)?.holidayName !== info.holidayName)
+          ? `<span class="ev hol-name">${shortHol}</span>` : '';
 
         const pills = entries.slice(0, 4).map(e => `<i class="${e.kind === 'pass' ? `p${e.passIndex % 2}` : 'ps'}"></i>`).join('')
           + (entries.length > 4 ? `<b>×${entries.length}</b>` : '');
@@ -296,7 +300,7 @@ export function initCalendar(stations: StationsController) {
           + `<div class="cal-day-top"><span class="n">${dateNum}</span>${corner}</div>${eventHtml || holidayLabel}<div class="pills">${pills}</div></button>`;
       }
 
-      monthCards.push(`<div class="cal-month"><div class="m-name"><span>${year} 年 ${month} 月</span><small>本月 ${monthRides} 次</small></div><div class="cal-mgrid">${cells}</div></div>`);
+      monthCards.push(`<div class="cal-month"><div class="m-name"><span>${year} 年 ${month} 月</span><small>${partialMonth ? '区间内' : '本月'} ${monthRides} 次</small></div><div class="cal-mgrid">${cells}</div></div>`);
     }
 
     monthsBox.innerHTML = monthCards.join('');
@@ -510,6 +514,8 @@ export function initCalendar(stations: StationsController) {
     getShareState() {
       return {
         source,
+        from: lastValidTrip.from,
+        to: lastValidTrip.to,
         directFare,
         calParam: encodeCalParam({
           startDate,

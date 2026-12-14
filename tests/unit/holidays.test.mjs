@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { networkDefines } from '../../scripts/network-build.ts';
 import {
   HOLIDAY_DATA,
   HOLIDAYS,
@@ -8,6 +9,7 @@ import {
   dayOf,
   isoOf,
   parseIsoDay,
+  unpackHolidays,
   weekdayOf,
 } from '../../src/core/holidays.ts';
 
@@ -15,6 +17,13 @@ test('all bundled State Council holiday notices have valid non-conflicting ISO d
   assert.equal(HOLIDAY_DATA.schemaVersion, 1);
   const yearKeys = Object.keys(HOLIDAY_DATA.years);
   assert.ok(yearKeys.includes('2026') && yearKeys.includes('2027'));
+
+  const packedBook = createHolidayBook(unpackHolidays(JSON.parse(networkDefines().__PACKED_HOLIDAYS__)));
+  assert.deepEqual(packedBook.years, HOLIDAYS.years);
+  for (let d = dayOf('2026-01-01'); d <= dayOf('2027-12-31'); d++) {
+    const iso = isoOf(d);
+    assert.deepEqual(packedBook.lookup(iso), HOLIDAYS.lookup(iso), iso);
+  }
 
   for (const [year, yearNotice] of Object.entries(HOLIDAY_DATA.years)) {
     assert.match(yearNotice.notice, /国办发明电/);

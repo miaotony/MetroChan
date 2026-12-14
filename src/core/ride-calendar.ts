@@ -393,18 +393,32 @@ export function describeOptimalSimulation(
   }
   const tierParts = [...countsByTier.entries()].map(([rides, count]) => `${count} 张 ${rides} 次票`);
   const baseCombo = tierParts.join(' + ') + (singleCount > 0 ? ` + ${singleCount} 次单程` : '');
-  if (compact) return baseCombo;
-
   const last = sim.passes[sim.passes.length - 1]!;
   const carryAfter = Math.max(0, last.used - last.inHorizon);
+  if (compact) {
+    if (carryAfter > 0) {
+      const tail = isEndOfMonth(lastDay)
+        ? `留到 ${Number(isoOf(lastDay + 1).slice(5, 7))} 月`
+        : `可用到 ${shortDate(last.lastValidDay)}`;
+      return `${baseCombo} · 剩 ${carryAfter} 次${tail}`;
+    }
+    return baseCombo;
+  }
+
   let suffix = '';
   if (carryAfter > 0) {
+    const mixedTiers = countsByTier.size > 1;
     if (isEndOfMonth(lastDay)) {
       const nextMonth = Number(isoOf(lastDay + 1).slice(5, 7));
-      const which = sim.passes.length === 1 ? '最后' : `第 ${sim.passes.length} 张`;
+      const which = mixedTiers
+        ? `最后那张 ${last.pass.rides} 次票`
+        : sim.passes.length === 1
+          ? '最后'
+          : `第 ${sim.passes.length} 张`;
       suffix = `（${which}剩 ${carryAfter} 次留到 ${nextMonth} 月用）`;
     } else {
-      suffix = `（还剩 ${carryAfter} 次可用到 ${shortDate(last.lastValidDay)}）`;
+      const which = mixedTiers ? `最后那张 ${last.pass.rides} 次票还` : '还';
+      suffix = `（${which}剩 ${carryAfter} 次可用到 ${shortDate(last.lastValidDay)}）`;
     }
   }
   return `买 ${baseCombo}${suffix}`;
@@ -579,8 +593,9 @@ function explainSingleBridge(
   }
 
   if (holidayName && holidayDays > 0) {
+    const shortHol = holidayName === '劳动节' ? '五一' : holidayName.length > 2 ? holidayName.replace(/节$/, '') : holidayName;
     return holidayDays >= 5
-      ? `马上放 ${holidayDays} 天${holidayName}假，节前不开新票，免得假期白占天数`
+      ? `马上放 ${holidayDays} 天${shortHol}假，节前不开新票，免得假期白占天数`
       : `后面就是${holidayName}假期，放完假再开新票，免得假期白占天数`;
   }
   if (markRestDays > 0) {
@@ -633,11 +648,14 @@ export function buildPurchaseChecklist(
         const endAtMonthEnd = isEndOfMonth(calendar.lastDay);
         const endLabel = endAtMonthEnd
           ? `${Number(isoOf(calendar.lastDay).slice(5, 7))} 月底`
-          : shortDate(calendar.lastDay);
+          : `${shortDate(calendar.lastDay)} `;
         const nextLabel = endAtMonthEnd
           ? ` ${Number(isoOf(calendar.lastDay + 1).slice(5, 7))} 月接着用`
           : '之后接着用';
-        note = `到 ${endLabel}坐 ${pass.inHorizon} 次，剩下 ${pass.used - pass.inHorizon} 次${nextLabel}（${shortDate(pass.lastValidDay)} 到期）`;
+        const afterRides = pass.used - pass.inHorizon;
+        note = pass.unused > 0
+          ? `到 ${endLabel}坐 ${pass.inHorizon} 次，之后还能坐 ${afterRides} 次（另有 ${pass.unused} 次到 ${shortDate(pass.lastValidDay)} 过期）`
+          : `到 ${endLabel}坐 ${pass.inHorizon} 次，剩下 ${afterRides} 次${nextLabel}（${shortDate(pass.lastValidDay)} 到期）`;
       } else if (pass.endedBy === 'exhausted') {
         note = `用到 ${shortDate(pass.lastRideDay)} 刚好坐完（有效期到 ${shortDate(pass.lastValidDay)}）`;
       } else {
@@ -645,7 +663,7 @@ export function buildPurchaseChecklist(
       }
       steps.push({
         dotClass: entry.passIndex % 2 === 0 ? 'c0' : 'c1',
-        mark: passCircledMark(entry.passIndex),
+        mark: String(entry.passIndex + 1),
         what: `${shortDate(pass.fromDay)}（${dayNote}）买并激活 ${pass.pass.rides} 次票`,
         note,
         amount: partial ? `折算 ¥${formatMoney(pass.charged)}` : `¥${pass.pass.price}`,

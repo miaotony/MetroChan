@@ -18,6 +18,9 @@ export interface HolidayDataset {
   readonly years: Readonly<Record<string, YearHolidayNotice>>;
 }
 
+export type PackedHolidayTuple = readonly [name: string, offStart: string, offEnd: string, ...work: string[]];
+export type PackedHolidays = Readonly<Record<string, readonly PackedHolidayTuple[]>>;
+
 export interface HolidayDay {
   readonly kind: 'off' | 'work';
   readonly name: string;
@@ -131,5 +134,27 @@ export function createHolidayBook(dataset: HolidayDataset): HolidayBook {
   };
 }
 
+export function unpackHolidays(packed: string): HolidayDataset {
+  const parsed = JSON.parse(packed) as PackedHolidays;
+  const years: Record<string, YearHolidayNotice> = {};
+  for (const [year, tuples] of Object.entries(parsed)) {
+    const expand = (s: string) => (s.length === 5 ? `${year}-${s}` : s);
+    years[year] = {
+      notice: '',
+      url: '',
+      holidays: tuples.map(([name, offStart, offEnd, ...work]) => ({
+        name,
+        off: [expand(offStart), expand(offEnd)] as const,
+        ...(work.length > 0 ? { work: work.map(expand) } : {}),
+      })),
+    };
+  }
+  return { schemaVersion: 1, years };
+}
+
+declare const __PACKED_HOLIDAYS__: string;
+
 export const HOLIDAY_DATA = rawHolidayData as unknown as HolidayDataset;
-export const HOLIDAYS = createHolidayBook(HOLIDAY_DATA);
+export const HOLIDAYS = createHolidayBook(
+  typeof __PACKED_HOLIDAYS__ === 'string' ? unpackHolidays(__PACKED_HOLIDAYS__) : HOLIDAY_DATA,
+);
