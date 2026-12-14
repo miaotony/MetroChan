@@ -132,7 +132,7 @@ export interface Endpoint {
   onchange?: () => void;
 }
 
-export function createEndpoint(prefix: 'from' | 'to', defLine: string, defStation: string): Endpoint {
+export function createEndpoint(prefix: 'from' | 'to' | 'reachFrom', defLine: string, defStation: string): Endpoint {
   const search = byId<HTMLInputElement>(`${prefix}Search`);
   const suggest = byId(`${prefix}Suggest`);
   let line = defLine;

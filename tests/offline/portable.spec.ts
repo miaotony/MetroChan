@@ -156,6 +156,11 @@ test('the QR code and copied trip link share the canonical website, never the lo
 });
 
 test('tabs work offline and a genuinely unindexed pair still shows its estimate', async ({ portable: page }) => {
+  await page.getByRole('button', { name: '同价可达', exact: true }).click();
+  await expect(page.locator('#panel-reach')).toBeVisible();
+  await expect(page.getByRole('img', { name: '从 莘庄 出发 4 元以内可达地铁站点图' })).toBeVisible();
+  await expect(page.locator('#reachLimitList')).toContainText('上海南站');
+
   await page.getByRole('button', { name: '按乘距', exact: true }).click();
   const distance = page.locator('#panel-dist');
   await distance.getByRole('button', { name: '长 50km', exact: true }).click();

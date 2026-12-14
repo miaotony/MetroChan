@@ -4,6 +4,13 @@ export const ROUTE_BLOCK_SIZE = 16;
 export const FROM = '\u0001';
 export const TO = '\u0002';
 
+export interface OfficialFareSummary {
+  p: number;
+  lt: string;
+  min: number;
+  tr: number;
+}
+
 type Option = [name: string, template: number, transfers: number];
 type Group = [name: string, ...options: Option[]];
 type Profile = [lineType: string, ...groups: Group[]];
@@ -65,5 +72,21 @@ export function decodeRouteBlock(bytes: Uint8Array, stations: readonly string[])
       }),
     })) };
   }
-  return { first, end, pair };
+
+  function summary(from: number, to: number): OfficialFareSummary | null {
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < first || from >= end || to <= from || to >= stationCount) return null;
+    const cell = rowStarts[from - first] + to - from - 1;
+    const id = profileIds[cell];
+    if (!id) return null;
+    const [lt, firstGroup] = profiles[id - 1];
+    const firstOption = firstGroup?.[1];
+    return {
+      p: fares[cell],
+      lt,
+      min: optionCounts[id - 1] > 0 ? minutes[minuteStarts[cell]] : 0,
+      tr: firstOption ? firstOption[2] : 0,
+    };
+  }
+
+  return { first, end, pair, summary };
 }
