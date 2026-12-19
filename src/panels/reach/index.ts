@@ -3,6 +3,7 @@ import {
   clampReachFare,
   compareTransitPay,
   type ReachAnalysis,
+  type TransitPlanCost,
 } from '../../core/reach.ts';
 import type { ReachConfig } from '../../core/reach-codec.ts';
 import { LINE_COLORS } from '../../data/lines.ts';
@@ -224,17 +225,23 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
       bannerText = `💡 纯坐 ${cmp.metroFare} 元地铁（不转公交）、每月 ${cmp.rides} 次：「${cmp.pass.passLabel}」（¥${fmtMoney(cmp.pass.totalMonthly)}，均 ${cmp.pass.avgPerRide.toFixed(2)} 元/趟）比刷卡（¥${fmtMoney(cmp.card.totalMonthly)}）省 ¥${fmtMoney(-cmp.passMinusCardMonthly)}/月。`;
     }
 
+    function cardSummary(plan: Pick<TransitPlanCost, 'title' | 'totalMonthly' | 'subtitle'>, tag: string): string {
+      return `<div class="bcard-head"><span class="bcard-name">${esc(plan.title)}</span><span class="bcard-tag">${esc(tag)}</span></div>`
+        + `<div class="bcard-price">¥ ${fmtMoney(plan.totalMonthly)}<small>/ ${cmp.rides} 次</small></div>`
+        + `<div class="bcard-sub">${esc(plan.subtitle)}</div>`;
+    }
+
     const middleCard = cmp.busEnabled
       ? `<div class="bcard warn">`
-        + `<div class="bcard-head"><span class="bcard-name">${esc(cmp.metroQr.title)}</span><span class="bcard-tag">无换乘立减</span></div>`
-        + `<div class="bcard-price">¥ ${fmtMoney(cmp.metroQr.totalMonthly)}<small>/ ${cmp.rides} 次</small></div>`
-        + `<div class="bcard-sub">${esc(cmp.metroQr.subtitle)}</div>`
+        + cardSummary(cmp.metroQr, '无换乘立减')
         + `<div class="bcard-foot">单趟 ${fmtUnit(cmp.metroQr.singleBase)} 元 · 比同卡/同码联程多花 <b>¥${fmtMoney(cmp.qrMinusCardMonthly)}</b>/月</div>`
         + `</div>`
       : `<div class="bcard">`
-        + `<div class="bcard-head"><span class="bcard-name">临时单程票（不打折）</span><span class="bcard-tag">原价基准</span></div>`
-        + `<div class="bcard-price">¥ ${fmtMoney(cmp.metroFare * cmp.rides)}<small>/ ${cmp.rides} 次</small></div>`
-        + `<div class="bcard-sub">车站购单程卡，无满 90 元 9 折及换乘减免</div>`
+        + cardSummary({
+          title: '临时单程票（不打折）',
+          totalMonthly: cmp.metroFare * cmp.rides,
+          subtitle: '车站购单程卡，无满 90 元 9 折及换乘减免',
+        }, '原价基准')
         + `<div class="bcard-foot">固定 ${cmp.metroFare} 元/次</div>`
         + `</div>`;
 
@@ -245,16 +252,12 @@ export function initReach(onPickRoute?: (from: string, to: string) => void): Rea
     busResultEl.innerHTML = `<div class="${bannerClass}">${esc(bannerText)}</div>`
       + `<div class="bus-cards">`
       + `<div class="bcard${cmp.bestKey === 'card' ? ' best' : ''}">`
-      + `<div class="bcard-head"><span class="bcard-name">${esc(cmp.card.title)}</span><span class="bcard-tag">${cmp.bestKey === 'card' ? '最省推荐' : '支持换乘减免'}</span></div>`
-      + `<div class="bcard-price">¥ ${fmtMoney(cmp.card.totalMonthly)}<small>/ ${cmp.rides} 次</small></div>`
-      + `<div class="bcard-sub">${esc(cmp.card.subtitle)}</div>`
+      + cardSummary(cmp.card, cmp.bestKey === 'card' ? '最省推荐' : '支持换乘减免')
       + `<div class="bcard-foot">折合 <b>${cmp.card.avgPerRide.toFixed(2)}</b> 元/趟（${cardAfterNote}）</div>`
       + `</div>`
       + middleCard
       + `<div class="bcard${cmp.bestKey === 'pass' ? ' best' : ''}">`
-      + `<div class="bcard-head"><span class="bcard-name">${esc(cmp.pass.title)}</span><span class="bcard-tag">${cmp.bestKey === 'pass' ? '最省推荐' : '无换乘优惠'}</span></div>`
-      + `<div class="bcard-price">¥ ${fmtMoney(cmp.pass.totalMonthly)}<small>/ ${cmp.rides} 次</small></div>`
-      + `<div class="bcard-sub">${esc(cmp.pass.subtitle)}</div>`
+      + cardSummary(cmp.pass, cmp.bestKey === 'pass' ? '最省推荐' : '无换乘优惠')
       + `<div class="bcard-foot">折合 <b>${cmp.pass.avgPerRide.toFixed(2)}</b> 元/趟 · 提前下车仍扣 1 次</div>`
       + `</div>`
       + `</div>`;

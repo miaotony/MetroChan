@@ -345,7 +345,7 @@ export function compareTransitPay(input: TransitPayInput): TransitPayComparison 
     title: passLabel,
     subtitle: busEnabled
       ? `${passDetail} · 不享公交换乘优惠，公交另付 ${busFare} 元/次`
-      : `${passDetail} · 30 自然日有效，不与满额优惠同享`,
+      : `${passDetail} · 激活当日及之后 30 个自然日的运营时段内有效，不与满额优惠同享`,
     passLabel,
     passDetail,
     singleBase: cheapestPassRow.cost / rides + busFare,
