@@ -109,6 +109,18 @@ test('heavy long-distance commutes can renew a second ride pass, and the change 
   await expect(guide.getByRole('link', { name: /新票价及优惠实施/ })).toHaveAttribute('href', 'https://mp.weixin.qq.com/s/R74Ur0ZffiTYvejlANMhKQ');
 });
 
+test('mobile tabs fit in one row without internal scrolling', async ({ page }) => {
+  await page.goto('./');
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const overflow = await page.locator('.tabs').evaluate(tabs => ({
+      x: tabs.scrollWidth - tabs.clientWidth,
+      y: tabs.scrollHeight - tabs.clientHeight,
+    }));
+    expect(overflow, `tab bar at ${width}px`).toEqual({ x: 0, y: 0 });
+  }
+});
+
 test('monthly ride controls fill the row above the discount on both tabs', async ({ page }) => {
   await page.goto('./');
   for (const width of [1440, 390]) {

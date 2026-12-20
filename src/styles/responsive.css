@@ -1,8 +1,6 @@
-/* ---- 移动端：标签一行、下拉更宽 ---- */
+/* ---- 移动端：下拉更宽 ---- */
 @media (max-width:600px){
   section + section{margin-top:26px;padding-top:22px}
-  .tabs{gap:4px;margin-top:18px}
-  .tab{flex:1 1 0;min-width:0;padding:9px 2px;font-size:12.5px;white-space:nowrap;letter-spacing:-.02em}
   .ep-selects{grid-template-columns:96px minmax(0,1fr);gap:7px}
   .pick-btn{font-size:13.5px;padding:9px 10px}
   .pick-panel{position:fixed;left:10px;right:10px;width:auto;min-width:0;max-width:none;
