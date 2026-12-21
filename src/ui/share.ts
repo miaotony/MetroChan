@@ -1,10 +1,13 @@
+import { decodeReachParam, encodeReachParam } from '../core/reach-codec';
+import type { ReachController } from '../panels/reach';
 import { byId } from './dom';
-import { currentTab, distanceInput, restoreOnLoad, showTab } from './navigation';
+import { currentTab, distanceInput, onTabChange, restoreOnLoad, showTab } from './navigation';
 import { createQrDialog } from './share-qr';
 
 interface Stations {
   get(): { from: string; to: string };
   set(from: string, to: string): void;
+  reach: ReachController;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -35,6 +38,16 @@ export function initShare(stations: Stations): void {
   const includeTrip = byId<HTMLInputElement>('shareWithParams');
   const rides = byId<HTMLInputElement>('ridesS2s');
 
+  function optionLabel(): string {
+    return currentTab() === 'reach' ? '带上出发站、票价上限和换乘设置' : '带上起点、终点和每月乘坐次数';
+  }
+
+  function syncOptionLabel(): void {
+    if (includeTrip.nextSibling) includeTrip.nextSibling.nodeValue = ` ${optionLabel()}`;
+  }
+  onTabChange(syncOptionLabel);
+  syncOptionLabel();
+
   function buildUrl(): string {
     const portable = document.querySelector('meta[name="metrochan-offline"]') !== null || !['https:', 'http:'].includes(location.protocol);
     const base = portable
@@ -50,6 +63,12 @@ export function initShare(stations: Stations): void {
         if (from) url.searchParams.set('from', from);
         if (to) url.searchParams.set('to', to);
         if (rides.value) url.searchParams.set('rides', rides.value);
+      }
+    } else if (tab === 'reach') {
+      if (includeTrip.checked) {
+        const state = stations.reach.get();
+        if (state.from) url.searchParams.set('from', state.from);
+        url.searchParams.set('reach', encodeReachParam(state));
       }
     } else {
       const km = distanceInput(tab).value;
@@ -72,7 +91,7 @@ export function initShare(stations: Stations): void {
 
   let openQr: (() => void) | undefined;
   function showQr(): void {
-    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip);
+    openQr ??= createQrDialog(buildUrl, copyLink, includeTrip, optionLabel);
     openQr();
   }
   byId('qrBtn').addEventListener('click', showQr);
@@ -81,6 +100,15 @@ export function initShare(stations: Stations): void {
   restoreOnLoad(query => {
     const from = query.get('from');
     const to = query.get('to');
+    if (location.hash === '#reach' || query.has('reach')) {
+      const decoded = decodeReachParam(query.get('reach'));
+      stations.reach.set({
+        ...(from ? { from } : {}),
+        ...(decoded ?? {}),
+      });
+      showTab('reach');
+      return;
+    }
     if (!from || !to) return;
     const count = query.get('rides');
     if (count) {

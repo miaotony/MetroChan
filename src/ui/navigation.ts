@@ -1,9 +1,15 @@
 import { byId } from './dom';
 
-type Tab = 's2s' | 'dist' | 'cities' | 'change';
+export type Tab = 's2s' | 'reach' | 'dist' | 'cities' | 'change';
+
+const tabListeners = new Set<(tab: Tab) => void>();
+
+export function onTabChange(listener: (tab: Tab) => void): void {
+  tabListeners.add(listener);
+}
 
 function isTab(value: string | undefined): value is Tab {
-  return value === 's2s' || value === 'dist' || value === 'cities' || value === 'change';
+  return value === 's2s' || value === 'reach' || value === 'dist' || value === 'cities' || value === 'change';
 }
 
 export function currentTab(): Tab {
@@ -23,6 +29,7 @@ export function showTab(tab: Tab): void {
   for (const panel of document.querySelectorAll('.panel')) {
     panel.classList.toggle('active', panel.id === `panel-${tab}`);
   }
+  for (const listener of tabListeners) listener(tab);
 }
 
 export function restoreOnLoad(restore: (query: URLSearchParams) => void): void {
@@ -37,12 +44,7 @@ export function initNavigation(): void {
       const tab = button.dataset.tab;
       if (!isTab(tab)) return;
       showTab(tab);
-      const hash = tab === 's2s' ? '' : `#${tab}`;
-      try {
-        history.replaceState(null, '', hash || location.pathname + location.search);
-      } catch {
-        location.hash = hash;
-      }
+      syncTabHash(tab);
     });
   }
 
@@ -50,16 +52,27 @@ export function initNavigation(): void {
     const hash = location.hash.slice(1);
     const params = new URLSearchParams(location.search);
     const legacyDistance = !hash && params.has('km') && !params.has('from') && !params.has('to');
-    showTab(isTab(hash) ? hash : legacyDistance ? 'dist' : 's2s');
+    const reachDeepLink = !hash && params.has('reach');
+    showTab(isTab(hash) ? hash : reachDeepLink ? 'reach' : legacyDistance ? 'dist' : 's2s');
   }
   restoreTab();
   window.addEventListener('hashchange', restoreTab);
 
   restoreOnLoad(query => {
+    if (currentTab() === 'reach') return;
     const km = Number.parseFloat(query.get('km') ?? '');
     if (Number.isNaN(km) || km < 1) return;
     const input = distanceInput(currentTab());
     input.value = String(Math.round(Math.min(km, 135)));
     input.dispatchEvent(new Event('input'));
   });
+}
+
+export function syncTabHash(tab: Tab): void {
+  const hash = tab === 's2s' ? '' : `#${tab}`;
+  try {
+    history.replaceState(null, '', hash || location.pathname + location.search);
+  } catch {
+    location.hash = hash;
+  }
 }

@@ -54,7 +54,7 @@ export function parseOfficialPath(desc?: string | null): Segment[] {
 
 const lineAdjCache = new Map<string, Record<string, string[]>>();
 
-function lineAdj(line: string): Record<string, string[]> {
+export function lineAdj(line: string): Record<string, string[]> {
   const cached = lineAdjCache.get(line);
   if (cached) return cached;
 
